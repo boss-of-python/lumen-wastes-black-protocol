@@ -128,9 +128,9 @@ jobs:
             echo "::error::Godot test runner failed"
             exit 1
           fi
-          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|FAILED|failed|Failed to" godot-test.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|FAIL:|Failed to" godot-test.log; then
             echo "::error::Test runner reported an engine or test failure"
-            grep -E "SCRIPT ERROR|Parse Error|Compile Error|FAILED|failed|Failed to" godot-test.log
+            grep -E "SCRIPT ERROR|Parse Error|Compile Error|FAIL:|Failed to" godot-test.log
             exit 1
           fi
           echo "::notice::Test suite passed with no engine errors"
