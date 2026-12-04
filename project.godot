@@ -63,6 +63,7 @@ lights_and_shadows/quality/max_lights_32=16
 textures/canvas_textures/default_texture_filter=0
 textures/canvas_textures/default_canvas_texture_filter=0
 textures/decals/filter=0
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.02, 0.02, 0.04, 1)
 
 [physics]
