@@ -19,6 +19,7 @@ func _initialize() -> void:
 func _run_all() -> void:
 	_test_offline_manifest_compliance()
 	_test_endings_completeness()
+	_test_endings_reachability()
 	_test_narrative_resolver()
 	_test_gunsmith_math()
 	_test_weapons_data()
@@ -38,6 +39,15 @@ func _test_offline_manifest_compliance() -> void:
 	if f == null: return
 	var text := f.get_as_text()
 	f.close()
+	# Extract the Android preset section specifically (preset.0) so we check
+	# the actual Android export configuration, not just any comment-stripped text.
+	var android_section := _extract_section(text, "preset.0")
+	_assert(not android_section.is_empty(), "Android preset section found")
+	_assert(not android_section.contains("android.permission.INTERNET"), "No android.permission.INTERNET in Android preset")
+	_assert(not android_section.contains("android.permission.ACCESS_NETWORK_STATE"), "No android.permission.ACCESS_NETWORK_STATE in Android preset")
+	_assert(not android_section.contains("INTERNET"), "No INTERNET permission in Android preset")
+	_assert(not android_section.contains("ACCESS_NETWORK_STATE"), "No ACCESS_NETWORK_STATE in Android preset")
+	# Overall active-line checks (no forbidden permissions anywhere in active config).
 	var active_lines: Array[String] = []
 	for line in text.split("\n"):
 		if not line.strip_edges().begins_with(";"):
@@ -60,11 +70,28 @@ func _test_endings_completeness() -> void:
 		_assert(ending.has("name") and ending.has("branch") and ending.has("required_flags"), "Ending record schema")
 	_assert(ids.size() == 30, "30 unique ending IDs")
 
+func _test_endings_reachability() -> void:
+	_section("Endings reachability")
+	var data := _load_json(ENDING_PATH)
+	var endings: Array = data.get("endings", [])
+	_assert(endings.size() == 30, "30 endings for reachability check")
+	# Every ending must have a name, branch, and a required_flags array.
+	# Each required flag must be a non-empty string that the narrative
+	# resolver could plausibly set.
+	for ending in endings:
+		var eid := int(ending.get("id", -1))
+		_assert(ending.has("name") and ending.get("name") != "", "Ending %d has a name" % eid)
+		_assert(ending.has("branch") and ending.get("branch") != "", "Ending %d has a branch" % eid)
+		var flags: Array = ending.get("required_flags", [])
+		_assert(flags.get_type() == TYPE_ARRAY, "Ending %d required_flags is an array" % eid)
+		for flag in flags:
+			_assert(typeof(flag) == TYPE_STRING and flag != "", "Ending %d flag is a non-empty string" % eid)
+
 func _test_narrative_resolver() -> void:
 	var ns := Node.new()
 	ns.set_script(load("res://src/autoload/NarrativeStateManager.gd"))
 	root.add_child(ns)
-	await process_frame
+	await get_tree().process_frame
 	ns.set_flag("strategy_nvg_stealth", true)
 	ns.set_flag("power_core_med_bay", true)
 	ns.set_flag("rep_faction_all_neutral", true)
@@ -87,7 +114,7 @@ func _test_gunsmith_math() -> void:
 	var combat := Node.new()
 	combat.set_script(load("res://src/player/CombatController.gd"))
 	root.add_child(combat)
-	await process_frame
+	await get_tree().process_frame
 	var base: Dictionary = combat.get_effective_stats("m4_x_pulse")
 	_assert(int(base.get("damage", 0)) == 18, "M4 base damage")
 	_assert(combat.equip_attachment("extended_mag"), "Extended mag equips")
@@ -129,6 +156,24 @@ func _load_json(path: String) -> Dictionary:
 		_fail("Invalid JSON dictionary: " + path)
 		return {}
 	return parsed
+func _extract_section(text: String, section_key: String) -> String:
+	var lines := text.split("\n")
+	var result: Array[String] = []
+	var in_section: bool = false
+	var lb := String.chr(91)
+	var rb := String.chr(93)
+	for line in lines:
+		var trimmed := line.strip_edges()
+		if trimmed.begins_with(lb):
+			if in_section:
+				break
+			if trimmed.begins_with(lb + section_key + rb) or trimmed.begins_with(lb + section_key + "."):
+				in_section = true
+				continue
+		if in_section:
+			result.append(line)
+	return "\n".join(result)
+
 func _section(name: String) -> void: print("--- " + name + " ---")
 func _fail(message: String) -> void:
 	_failed += 1

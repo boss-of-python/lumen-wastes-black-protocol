@@ -68,18 +68,18 @@ func get_crossroads_progress() -> float:
 
 func resolve_ending() -> int:
 	if _flags.get("ng_plus_veteran", false) and _flags.get("eternal_spark_equipped", false) and _flags.get("all_endings_seen", false) and _flags.get("cycle_reset_chosen", false):
-		var e30 := _find_ending(30)
+		var e30: Dictionary = _find_ending(30)
 		if not e30.is_empty():
 			ending_resolved.emit(30, e30["name"])
 			return 30
 	if bool(_flags.get("extraction_before_biome_3", false)):
-		var e26 := _find_ending(26)
+		var e26: Dictionary = _find_ending(26)
 		if not e26.is_empty():
 			ending_resolved.emit(26, e26["name"])
 			return 26
 	var best_id: int = -1
 	for ending in _endings_data:
-		var eid: int = ending["id"]
+		var eid: int = int(ending["id"])
 		if _ending_satisfied(eid, ending):
 			best_id = eid
 			break

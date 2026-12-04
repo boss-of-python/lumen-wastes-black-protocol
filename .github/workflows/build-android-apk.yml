@@ -2,7 +2,7 @@ name: "Build Android APK (LUMEN WASTES: BLACK PROTOCOL)"
 
 on:
   push:
-    branches: [ main, master, arena/** ]
+    branches: [ main, master ]
     tags:
       - "v*"
   pull_request:
@@ -70,6 +70,7 @@ jobs:
           unzip -o "$RUNNER_TEMP/cmdline-tools.zip" -d "$RUNNER_TEMP/cmdline-tools"
           mv "$RUNNER_TEMP/cmdline-tools/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
 
       - name: Accept SDK licenses and install platform/build-tools
         run: |
