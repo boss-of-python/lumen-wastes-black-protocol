@@ -15,10 +15,10 @@ const SFX_POOL_SIZE: int = 24
 var _music_bus: int = -1
 var _sfx_bus: int = -1
 var _stems: Dictionary = {}
-var _stem_requests: Dictionary = {}
 var _sfx_pool: Array = []
 var _current_stem: String = STEM_COVERT
 var _fade_active: bool = false
+var _fade_tween_count: int = 0
 
 signal stem_changed(stem_name: String)
 
@@ -30,45 +30,22 @@ func _ready() -> void:
 	if _sfx_bus >= 0:
 		AudioServer.set_bus_volume_db(_sfx_bus, -6.0)
 	_build_sfx_pool()
-	# Defer stem loading so the splash screen renders first. Loading 4 large
-	# WAV stems synchronously in _ready() blocks the main thread before the
-	# first frame draws, causing a visible startup freeze on mobile devices.
+	# Defer stem loading so the splash screen renders first. The WAV stems
+	# are now small (~344KB each), so synchronous load() is fast enough to
+	# not block the splash screen transition, but deferring ensures the
+	# first frame draws before any audio decompression happens.
 	call_deferred("_build_stems")
 
 func _build_stems() -> void:
 	for stem_name in [STEM_COVERT, STEM_COMBAT, STEM_BOSS, STEM_ESCAPE]:
 		var path := STEM_PATH_FMT % stem_name
-		if not ResourceLoader.exists(path):
-			continue
-		# Use threaded async loading so the main thread is never blocked
-		# decompressing large WAV files. This prevents startup freezes on
-		# mobile where loading 44MB of PCM data synchronously would block
-		# the splash screen transition. Store the path string as the key;
-		# load_threaded_get_status() and load_threaded_get() both take the
-		# path, not a request ID.
-		ResourceLoader.load_threaded_request(path)
-		_stem_requests[stem_name] = path
-	# Once all requests complete, start the default music.
-	# We poll in _process until each request finishes.
-
-func _process(_delta: float) -> void:
-	if _stem_requests.is_empty():
-		return
-	for stem_name in _stem_requests.keys():
-		var path: String = _stem_requests[stem_name]
-		var status := ResourceLoader.load_threaded_get_status(path)
-		if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			_stem_requests.erase(stem_name)
-			continue
-		if status != ResourceLoader.THREAD_LOAD_LOADED:
-			continue
-		var res := ResourceLoader.load_threaded_get(path)
-		if res != null:
-			_stems[stem_name] = res as AudioStreamWAV
-		_stem_requests.erase(stem_name)
-	# Start default music once all stems are loaded. Clear _current_stem
-	# first so switch_stem() doesn't early-return on the stem-equality check.
-	if _stem_requests.is_empty() and not _stems.is_empty() and not _fade_active:
+		if ResourceLoader.exists(path):
+			var res := load(path) as AudioStreamWAV
+			if res != null:
+				_stems[stem_name] = res
+	# Start default music once stems are loaded. Clear _current_stem first
+	# so switch_stem() doesn't early-return on the stem-equality check.
+	if not _stems.is_empty() and not _fade_active:
 		_current_stem = ""
 		switch_stem(STEM_COVERT, 0.0)
 
@@ -116,15 +93,23 @@ func _fade_stream(stream: AudioStreamWAV, fade_time: float, is_old: bool) -> voi
 	var end_db: float = -80.0 if is_old else -14.0
 	player.volume_db = start_db
 	player.play()
+	_fade_tween_count += 1
 	var tween := create_tween()
 	tween.set_parallel(false)
 	tween.tween_method(
 		func(v: float) -> void: player.volume_db = v,
 		start_db, end_db, fade_time)
 	tween.tween_callback(func() -> void: player.queue_free())
-	# Reset the fade flag once both the old and new stem tweens have
-	# completed, so switch_stem() can be called again.
-	tween.tween_callback(func() -> void: _fade_active = false)
+	# Decrement the counter and clear _fade_active only when ALL active
+	# fade tweens (old + new) have completed, so switch_stem() can't be
+	# called prematurely while a fade is still in progress.
+	tween.tween_callback(func() -> void: _on_fade_tween_done())
+
+func _on_fade_tween_done() -> void:
+	_fade_tween_count = max(0, _fade_tween_count - 1)
+	if _fade_tween_count <= 0:
+		_fade_active = false
+		_fade_tween_count = 0
 
 func get_current_stem() -> String:
 	return _current_stem
