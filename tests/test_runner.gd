@@ -82,8 +82,9 @@ func _test_endings_reachability() -> void:
 		var eid := int(ending.get("id", -1))
 		_assert(ending.has("name") and ending.get("name") != "", "Ending %d has a name" % eid)
 		_assert(ending.has("branch") and ending.get("branch") != "", "Ending %d has a branch" % eid)
-		var flags: Array = ending.get("required_flags", [])
-		_assert(flags.get_type() == TYPE_ARRAY, "Ending %d required_flags is an array" % eid)
+		var raw_flags := ending.get("required_flags", [])
+		_assert(typeof(raw_flags) == TYPE_ARRAY, "Ending %d required_flags is an array" % eid)
+		var flags: Array = raw_flags
 		for flag in flags:
 			_assert(typeof(flag) == TYPE_STRING and flag != "", "Ending %d flag is a non-empty string" % eid)
 
@@ -91,7 +92,7 @@ func _test_narrative_resolver() -> void:
 	var ns := Node.new()
 	ns.set_script(load("res://src/autoload/NarrativeStateManager.gd"))
 	root.add_child(ns)
-	await get_tree().process_frame
+	await process_frame
 	ns.set_flag("strategy_nvg_stealth", true)
 	ns.set_flag("power_core_med_bay", true)
 	ns.set_flag("rep_faction_all_neutral", true)
@@ -114,7 +115,7 @@ func _test_gunsmith_math() -> void:
 	var combat := Node.new()
 	combat.set_script(load("res://src/player/CombatController.gd"))
 	root.add_child(combat)
-	await get_tree().process_frame
+	await process_frame
 	var base: Dictionary = combat.get_effective_stats("m4_x_pulse")
 	_assert(int(base.get("damage", 0)) == 18, "M4 base damage")
 	_assert(combat.equip_attachment("extended_mag"), "Extended mag equips")
