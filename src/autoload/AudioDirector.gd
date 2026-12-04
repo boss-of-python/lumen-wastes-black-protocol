@@ -15,6 +15,7 @@ const SFX_POOL_SIZE: int = 24
 var _music_bus: int = -1
 var _sfx_bus: int = -1
 var _stems: Dictionary = {}
+var _stem_requests: Dictionary = {}
 var _sfx_pool: Array = []
 var _current_stem: String = STEM_COVERT
 var _fade_active: bool = false
@@ -37,12 +38,35 @@ func _ready() -> void:
 func _build_stems() -> void:
 	for stem_name in [STEM_COVERT, STEM_COMBAT, STEM_BOSS, STEM_ESCAPE]:
 		var path := STEM_PATH_FMT % stem_name
-		var stream := AudioStreamWAV.new()
-		if ResourceLoader.exists(path):
-			var res := load(path) as AudioStreamWAV
-			if res != null:
-				stream = res
-		_stems[stem_name] = stream
+		if not ResourceLoader.exists(path):
+			continue
+		# Use threaded async loading so the main thread is never blocked
+		# decompressing large WAV files. This prevents startup freezes on
+		# mobile where loading 44MB of PCM data synchronously would block
+		# the splash screen transition.
+		var request_id := ResourceLoader.load_threaded_request(path)
+		_stem_requests[stem_name] = request_id
+	# Once all requests complete, start the default music.
+	# We poll in _process until each request finishes.
+
+func _process(_delta: float) -> void:
+	if _stem_requests.is_empty():
+		return
+	for stem_name in _stem_requests.keys():
+		var request_id: int = _stem_requests[stem_name]
+		var status: int = ResourceLoader.load_threaded_get_status(request_id)
+		if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_stem_requests.erase(stem_name)
+			continue
+		if status != ResourceLoader.THREAD_LOAD_LOADED:
+			continue
+		var res := ResourceLoader.load_threaded_get_resource(request_id)
+		if res != null:
+			_stems[stem_name] = res as AudioStreamWAV
+		_stem_requests.erase(stem_name)
+	# Start default music once all stems are loaded.
+	if _stem_requests.is_empty() and not _stems.is_empty() and not _fade_active:
+		switch_stem(STEM_COVERT, 0.0)
 
 func _build_sfx_pool() -> void:
 	_sfx_pool.clear()
