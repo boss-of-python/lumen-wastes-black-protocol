@@ -46,8 +46,17 @@ func _try_grapple() -> void:
 
 func _pull_to_anchor(delta: float) -> void:
 	var to_anchor := _anchor.global_position - player.global_position
-	player.velocity += to_anchor.normalized() * GRAPPLE_SPEED * delta
-	if to_anchor.length() < 14.0: _release()
+	var pull_speed: float = GRAPPLE_SPEED
+	if to_anchor.length() < 14.0:
+		_release()
+		return
+	# Use set_external_velocity so the player's _handle_movement doesn't
+	# overwrite the pull velocity before move_and_slide runs.
+	var new_vel := player.velocity + to_anchor.normalized() * pull_speed * delta
+	if player.has_method("set_external_velocity"):
+		player.call("set_external_velocity", new_vel)
+	else:
+		player.velocity = new_vel
 
 func _release() -> void:
 	if not _grappling: return

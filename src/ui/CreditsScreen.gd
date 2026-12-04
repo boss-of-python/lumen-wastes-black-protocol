@@ -25,14 +25,17 @@ func _ready() -> void:
 	_setup_credits()
 
 func _process(delta: float) -> void:
-	if not _finished and _skip_timer != null and _skip_timer.is_stopped():
+	if not _finished:
 		_roll_position -= CREDIT_SPEED * delta
 		_roll.position.y = _roll_position
 		if _roll_position < -_roll.size.y - 400.0:
 			_finish_credits()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _skip_timer != null and _skip_timer.is_stopped() and (event.is_action_pressed("ui_cancel") or event is InputEventScreenTouch and event.pressed):
+	# Skip is only available after the skip timer expires (3-second grace).
+	if _finished or _skip_timer == null or not _skip_timer.is_stopped():
+		return
+	if event.is_action_pressed("ui_cancel") or (event is InputEventScreenTouch and event.pressed):
 		_finish_credits()
 
 func show_credits(ending_id: int) -> void:

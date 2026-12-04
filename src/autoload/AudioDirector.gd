@@ -43,9 +43,11 @@ func _build_stems() -> void:
 		# Use threaded async loading so the main thread is never blocked
 		# decompressing large WAV files. This prevents startup freezes on
 		# mobile where loading 44MB of PCM data synchronously would block
-		# the splash screen transition.
-		var request_id := ResourceLoader.load_threaded_request(path)
-		_stem_requests[stem_name] = request_id
+		# the splash screen transition. Store the path string as the key;
+		# load_threaded_get_status() and load_threaded_get() both take the
+		# path, not a request ID.
+		ResourceLoader.load_threaded_request(path)
+		_stem_requests[stem_name] = path
 	# Once all requests complete, start the default music.
 	# We poll in _process until each request finishes.
 
@@ -53,19 +55,21 @@ func _process(_delta: float) -> void:
 	if _stem_requests.is_empty():
 		return
 	for stem_name in _stem_requests.keys():
-		var request_id: int = _stem_requests[stem_name]
-		var status: int = ResourceLoader.load_threaded_get_status(request_id)
+		var path: String = _stem_requests[stem_name]
+		var status := ResourceLoader.load_threaded_get_status(path)
 		if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			_stem_requests.erase(stem_name)
 			continue
 		if status != ResourceLoader.THREAD_LOAD_LOADED:
 			continue
-		var res := ResourceLoader.load_threaded_get_resource(request_id)
+		var res := ResourceLoader.load_threaded_get(path)
 		if res != null:
 			_stems[stem_name] = res as AudioStreamWAV
 		_stem_requests.erase(stem_name)
-	# Start default music once all stems are loaded.
+	# Start default music once all stems are loaded. Clear _current_stem
+	# first so switch_stem() doesn't early-return on the stem-equality check.
 	if _stem_requests.is_empty() and not _stems.is_empty() and not _fade_active:
+		_current_stem = ""
 		switch_stem(STEM_COVERT, 0.0)
 
 func _build_sfx_pool() -> void:
@@ -118,6 +122,9 @@ func _fade_stream(stream: AudioStreamWAV, fade_time: float, is_old: bool) -> voi
 		func(v: float) -> void: player.volume_db = v,
 		start_db, end_db, fade_time)
 	tween.tween_callback(func() -> void: player.queue_free())
+	# Reset the fade flag once both the old and new stem tweens have
+	# completed, so switch_stem() can be called again.
+	tween.tween_callback(func() -> void: _fade_active = false)
 
 func get_current_stem() -> String:
 	return _current_stem
