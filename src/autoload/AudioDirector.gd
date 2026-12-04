@@ -64,8 +64,10 @@ func _process(_delta: float) -> void:
 		if res != null:
 			_stems[stem_name] = res as AudioStreamWAV
 		_stem_requests.erase(stem_name)
-	# Start default music once all stems are loaded.
+	# Start default music once all stems are loaded. Clear _current_stem
+	# first so switch_stem() doesn't early-return on the stem-equality check.
 	if _stem_requests.is_empty() and not _stems.is_empty() and not _fade_active:
+		_current_stem = ""
 		switch_stem(STEM_COVERT, 0.0)
 
 func _build_sfx_pool() -> void:
@@ -118,6 +120,9 @@ func _fade_stream(stream: AudioStreamWAV, fade_time: float, is_old: bool) -> voi
 		func(v: float) -> void: player.volume_db = v,
 		start_db, end_db, fade_time)
 	tween.tween_callback(func() -> void: player.queue_free())
+	# Reset the fade flag once both the old and new stem tweens have
+	# completed, so switch_stem() can be called again.
+	tween.tween_callback(func() -> void: _fade_active = false)
 
 func get_current_stem() -> String:
 	return _current_stem

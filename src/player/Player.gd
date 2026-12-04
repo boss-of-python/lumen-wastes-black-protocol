@@ -133,13 +133,16 @@ func _handle_movement(delta: float) -> void:
 				_velocity.y = WALL_SLIDE_MAX_VY
 
 	# Jump execution (buffered + coyote).
+	var jump_consumed: bool = false
 	if _jump_buffer_timer > 0.0:
 		if is_on_floor() or _coyote_timer > 0.0:
 			_perform_jump()
 			_jump_buffer_timer = 0.0
+			jump_consumed = true
 		elif _air_jumps_used < _max_air_jumps():
 			_perform_jump()
 			_jump_buffer_timer = 0.0
+			jump_consumed = true
 
 	if is_on_floor():
 		_coyote_timer = COYOTE_TIME
@@ -147,9 +150,10 @@ func _handle_movement(delta: float) -> void:
 		_on_wall_left = false
 		_on_wall_right = false
 
-	# Wall-kick.
-	if Input.is_action_just_pressed("jump") and (_on_wall_left or _on_wall_right):
-		if wall_jump_unlocked and not  is_on_floor():
+	# Wall-kick. Only fires if the jump press wasn't already consumed by
+	# the jump-buffer logic above, so a single press triggers one action.
+	if not jump_consumed and Input.is_action_just_pressed("jump") and (_on_wall_left or _on_wall_right):
+		if wall_jump_unlocked and not is_on_floor():
 			_velocity = _facing * WALL_KICK_VELOCITY
 			_air_jumps_used = _max_air_jumps() - 1
 			_jump_buffer_timer = 0.0

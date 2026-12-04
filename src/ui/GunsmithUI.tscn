@@ -42,3 +42,6 @@ anchor_bottom = 0.95
 grow_horizontal = 2
 grow_vertical = 2
 text = "Select a weapon"
+
+[connection signal="item_selected" from="WeaponList" to="."]
+method = "_on_weapon_selected"

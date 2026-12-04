@@ -26,20 +26,19 @@ signal grate_dissolved(grate: Node)
 func _ready() -> void:
 	add_to_group("elemental_hazard")
 
-func _on_enter_body(body: Node) -> void:
-	if element == Element.OIL and not  _ignited:
-		# Oil alone is harmless until ignited.
-		return
-	if element == Element.ACID:
-		_dissolve_grate_above(body)
-	if _ignited and element == Element.OIL:
-		if body.has_method("take_damage"):
-			body.call("take_damage", BURN_DAMAGE * burn_rate)
-
 func _on_body_entered(body: Node) -> void:
 	# Water + EMP interaction: any EMP source electrifies the pool.
 	if element == Element.WATER and body.has_group("emp_source"):
 		_chain_stun(body)
+	# Oil is harmless until ignited; burning oil damages anything inside.
+	if element == Element.OIL:
+		if not _ignited:
+			return
+		if body.has_method("take_damage"):
+			body.call("take_damage", BURN_DAMAGE * burn_rate)
+	# Acid dissolves destructible props above the pool.
+	if element == Element.ACID:
+		_dissolve_grate_above(body)
 
 func ignite() -> void:
 	if element != Element.OIL or _ignited:
