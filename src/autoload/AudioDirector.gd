@@ -28,8 +28,11 @@ func _ready() -> void:
 		AudioServer.set_bus_volume_db(_music_bus, -14.0)
 	if _sfx_bus >= 0:
 		AudioServer.set_bus_volume_db(_sfx_bus, -6.0)
-	_build_stems()
 	_build_sfx_pool()
+	# Defer stem loading so the splash screen renders first. Loading 4 large
+	# WAV stems synchronously in _ready() blocks the main thread before the
+	# first frame draws, causing a visible startup freeze on mobile devices.
+	call_deferred("_build_stems")
 
 func _build_stems() -> void:
 	for stem_name in [STEM_COVERT, STEM_COMBAT, STEM_BOSS, STEM_ESCAPE]:
