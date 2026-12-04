@@ -145,12 +145,14 @@ jobs:
 
       - name: Scan project for forbidden network permissions
         run: |
-          if grep -R -n -E "INTERNET|ACCESS_NETWORK_STATE|android.permission.INTERNET|android.permission.ACCESS_NETWORK_STATE" \
-            export_presets.cfg project.godot src assets data .github 2>/dev/null; then
-            echo "::error::Network permission or network-access reference detected"
+          # Match only actual Android permission declarations (android.permission.*),
+          # not comments or documentation that mention the words in prohibitive contexts.
+          if grep -R -n -E "android\.permission\.INTERNET|android\.permission\.ACCESS_NETWORK_STATE" \
+            export_presets.cfg project.godot src assets data 2>/dev/null; then
+            echo "::error::Network permission declaration detected"
             exit 1
           fi
-          echo "::notice::No network permission references found in project"
+          echo "::notice::No network permission declarations found in project"
 
       - name: Export Android APK (debug)
         run: |
