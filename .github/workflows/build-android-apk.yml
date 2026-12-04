@@ -165,6 +165,17 @@ jobs:
           test -d "$ANDROID_SDK_ROOT/build-tools/34.0.0" || { echo "::error::build-tools/34.0.0 not found in $ANDROID_SDK_ROOT"; exit 1; }
           echo "::notice::Android SDK environment verified"
 
+      - name: Set Android SDK path in project settings
+        run: |
+          # Godot 4 headless export may not pick up ANDROID_HOME from the
+          # environment; set the SDK path explicitly in project.godot.
+          if grep -q 'android_sdk_path' project.godot; then
+            sed -i "s|^application/config/android_sdk_path=.*|application/config/android_sdk_path=\"$ANDROID_SDK_ROOT\"|" project.godot
+          else
+            sed -i '/^\[application\]$/a application/config/android_sdk_path="$ANDROID_SDK_ROOT"' project.godot
+          fi
+          grep 'android_sdk_path' project.godot
+
       - name: Export Android APK (debug)
         run: |
           set -euo pipefail
@@ -175,7 +186,8 @@ jobs:
             "build/$APK_NAME" \
             2>&1 | tee godot-export.log
           if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-            echo "::error::Godot export failed"
+            echo "::error::Godot export failed — full log:"
+            cat godot-export.log
             exit 1
           fi
           if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Cannot export project|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload" godot-export.log; then
