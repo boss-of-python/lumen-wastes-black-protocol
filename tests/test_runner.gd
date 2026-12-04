@@ -82,7 +82,7 @@ func _test_endings_reachability() -> void:
 		var eid := int(ending.get("id", -1))
 		_assert(ending.has("name") and ending.get("name") != "", "Ending %d has a name" % eid)
 		_assert(ending.has("branch") and ending.get("branch") != "", "Ending %d has a branch" % eid)
-		var raw_flags := ending.get("required_flags", [])
+		var raw_flags: Variant = ending.get("required_flags", [])
 		_assert(typeof(raw_flags) == TYPE_ARRAY, "Ending %d required_flags is an array" % eid)
 		var flags: Array = raw_flags
 		for flag in flags:
