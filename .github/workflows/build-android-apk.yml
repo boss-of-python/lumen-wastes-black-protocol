@@ -227,7 +227,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lumen-wastes-black-protocol-apk
-          path: build/$APK_NAME
+          path: build/${{ env.APK_NAME }}
           if-no-files-found: error
           retention-days: 30
 
@@ -235,7 +235,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/$APK_NAME
+          files: build/${{ env.APK_NAME }}
           name: LUMEN WASTES - BLACK PROTOCOL - ${{ github.ref_name }}
           body: |
             100% Offline Android APK build for ${{ github.ref_name }}.
