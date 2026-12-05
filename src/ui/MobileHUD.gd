@@ -93,7 +93,7 @@ func _apply_safe_area() -> void:
 	var inset := Rect2(Vector2(safe.position) * scale, Vector2(safe.size) * scale)
 	# Clamp the top strip so it stays on-screen even when the safe area
 	# is narrower than the strip's 480px width.
-	var top_x := clamp(inset.position.x, 0.0, max(0.0, viewport.x - 480.0))
+	var top_x: float = clampf(inset.position.x, 0.0, maxf(0.0, viewport.x - 480.0))
 	if _top_strip != null:
 		_top_strip.position = Vector2(top_x, inset.position.y + SAFE_AREA_MARGIN)
 	if _left_stick != null:

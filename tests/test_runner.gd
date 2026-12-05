@@ -29,13 +29,30 @@ func _run_all() -> void:
 	_test_biomes_data()
 	_test_physics_constants()
 	_test_asset_manifest()
+	await process_frame
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
 
 func _test_offline_manifest_compliance() -> void:
 	_section("Offline Android permissions")
+	var config := ConfigFile.new()
+	var error := config.load(EXPORT_PRESETS_PATH)
+	_assert(error == OK, "export presets readable")
+	if error != OK: return
+	var permission_names: Array[String] = [
+		"internet",
+		"access_network_state",
+		"access_wifi_state",
+		"change_network_state",
+		"change_wifi_state",
+		"change_wifi_multicast_state",
+	]
+	for permission_name in permission_names:
+		_assert(config.has_section_key("preset.0.options", "permissions/" + permission_name),
+			"Android permission setting exists: " + permission_name)
+		_assert(not bool(config.get_value("preset.0.options", "permissions/" + permission_name, true)),
+			"Android permission disabled: " + permission_name)
 	var f := FileAccess.open(EXPORT_PRESETS_PATH, FileAccess.READ)
-	_assert(f != null, "export presets readable")
 	if f == null: return
 	var text := f.get_as_text()
 	f.close()
@@ -53,8 +70,6 @@ func _test_offline_manifest_compliance() -> void:
 		if not line.strip_edges().begins_with(";"):
 			active_lines.append(line)
 	var active := "\n".join(active_lines)
-	_assert(not active.contains("INTERNET"), "No INTERNET declaration in active preset config")
-	_assert(not active.contains("ACCESS_NETWORK_STATE"), "No ACCESS_NETWORK_STATE declaration in active preset config")
 	_assert(active.contains("Android"), "Android preset present")
 	_assert(active.contains("iOS"), "iOS preset present")
 
