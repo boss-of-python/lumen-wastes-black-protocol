@@ -14,6 +14,8 @@ const WEAPON_LIST_PATH: String = "res://data/weapons.json"
 var _combat: CombatController = null
 var _weapons: Dictionary = {}
 var _weapon_ids: Array[String] = []
+var _slot_assignments: Array[String] = ["", "", "", "", "", "", ""]
+var _attachment_ids: Array[String] = ["suppressor", "extended_mag", "fmj", "ir_laser", "sleight", "compensator", "laser_sight"]
 
 func _ready() -> void:
 	# CombatController is not an autoload singleton; fetch the active instance
@@ -77,25 +79,60 @@ func _make_slot_button(slot_index: int) -> Button:
 	return btn
 
 func _on_slot_pressed(slot_index: int) -> void:
-	# Cycle through available attachments into the pressed slot.
-	var attachment_ids := ["suppressor", "extended_mag", "fmj", "ir_laser", "sleight", "compensator", "laser_sight"]
-	if _combat == null:
+	if _combat == null or slot_index < 0 or slot_index >= _slot_assignments.size():
 		return
 	var equipped := _combat.get_attachments_equipped()
+	var current: String = _slot_assignments[slot_index]
+	# If the slot has an attachment, unequip it (toggle off).
+	if current != "" and current in equipped:
+		_combat.unequip_attachment(current)
+		_slot_assignments[slot_index] = ""
+		_refresh_slot_labels()
+		_refresh_stats()
+		return
+	# Otherwise, find the next unequipped attachment to place in this slot.
 	var candidate := ""
-	for id in attachment_ids:
-		if not  id in equipped:
+	# First try the next attachment in the list after the current slot's
+	# position, wrapping around, so repeated presses cycle through options.
+	var start := _attachment_ids.find(current) if current != "" else 0
+	if start < 0:
+		start = 0
+	for offset in range(_attachment_ids.size()):
+		var idx := (start + offset) % _attachment_ids.size()
+		var id := _attachment_ids[idx]
+		if not id in equipped:
 			candidate = id
 			break
-	if candidate == "" and equipped.size() > 0:
-		candidate = equipped[0]  # toggle off
 	if candidate == "":
 		return
-	if candidate in equipped:
-		_combat.unequip_attachment(candidate)
-	else:
-		_combat.equip_attachment(candidate)
+	if _combat.equip_attachment(candidate):
+		_slot_assignments[slot_index] = candidate
+	_refresh_slot_labels()
 	_refresh_stats()
+
+func _refresh_slot_labels() -> void:
+	if _attachment_slots == null:
+		return
+	var children := _attachment_slots.get_children()
+	for i in mini(children.size(), _slot_assignments.size()):
+		var btn: Button = children[i]
+		var id := _slot_assignments[i]
+		if id != "":
+			var name: String = _attachment_definitions_name(id)
+			btn.text = "%s" % name
+			btn.modulate = Color(1.0, 0.84, 0.36)
+		else:
+			btn.text = "Slot %d" % (i + 1)
+			btn.modulate = Color(1.0, 1.0, 1.0)
+
+func _attachment_definitions_name(attachment_id: String) -> String:
+	# Look up the attachment name from the combat controller's definitions.
+	if _combat != null:
+		var defs: Dictionary = _combat.get_attachment_definitions()
+		var entry: Dictionary = defs.get(attachment_id, {})
+		if entry.has("name"):
+			return String(entry["name"])
+	return attachment_id
 
 func _refresh_stats() -> void:
 	if _combat == null or _stats_label == null:

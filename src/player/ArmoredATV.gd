@@ -21,6 +21,8 @@ const TURN_TORQUE: float = 900.0
 
 var boost_charge: float = BOOST_MAX
 var _is_boosting: bool = false
+var hp: float = 200.0
+var max_hp: float = 200.0
 
 func _ready() -> void:
 	set_physics_process(true)
@@ -40,7 +42,10 @@ func _regen_boost(delta: float) -> void:
 		boost_charge = min(BOOST_MAX, boost_charge + BOOST_REGEN * delta)
 
 func _handle_drive(delta: float) -> void:
-	var throttle: float = Input.get_axis("move_left", "move_right")
+	# Throttle uses up/down; steering uses left/right. Previously both
+	# read the same axis, so the ATV could not steer independently of
+	# its acceleration.
+	var throttle: float = Input.get_axis("move_up", "move_down")
 	var turn: float = Input.get_axis("move_left", "move_right")
 	var want_boost := Input.is_action_pressed("vehicle_boost") and boost_charge > 1.0
 	if want_boost:
@@ -51,9 +56,8 @@ func _handle_drive(delta: float) -> void:
 	var force := ENGINE_FORCE
 	if _is_boosting:
 		force = BOOST_FORCE
+	# Drive along the ATV's actual facing direction, not a forced +x.
 	var forward := global_transform.x.normalized()
-	if forward.x < 0.0:
-		forward = -forward
 	apply_central_force(forward * force * throttle * delta)
 	if _front_wheel != null:
 		_front_wheel.apply_torque(throttle * force * WHEEL_RADIUS * delta)
@@ -81,6 +85,11 @@ func aim_turret(world_point: Vector2) -> void:
 		_turret.rotation = angle
 
 func take_damage(amount: float) -> void:
-	var player := get_tree().get_first_node_in_group("player")
-	if player != null and player.has_method("take_damage"):
-		player.call("take_damage", amount * 0.5)
+	hp = max(0.0, hp - amount)
+	if hp <= 0.0:
+		# ATV destroyed: transfer a portion of the damage to the rider
+		# and remove the vehicle from the tree.
+		var player := get_tree().get_first_node_in_group("player")
+		if player != null and player.has_method("take_damage"):
+			player.call("take_damage", amount * 0.5)
+		queue_free()

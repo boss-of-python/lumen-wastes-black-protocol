@@ -30,6 +30,10 @@ shape = SubResource("CapsuleShape2D_player")
 [node name="ScarfPoint" type="Node2D" parent="."]
 position = Vector2(14.0, -8.0)
 
+[node name="WallRay" type="RayCast2D" parent="."]
+enabled = true
+collision_mask = 4294967294
+
 [node name="CombatController" type="Node" parent="."]
 script = ExtResource("2_combat")
 player = NodePath("..")

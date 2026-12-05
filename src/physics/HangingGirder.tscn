@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3 uid="uid://hanginggirder_lumen_001"]
+
+[ext_resource type="Script" path="res://src/physics/HangingGirder.gd" id="1_girder"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_girder"]
+size = Vector2(120, 20)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_chain"]
+size = Vector2(4, 80)
+
+[node name="HangingGirder" type="RigidBody2D"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1_girder")
+sever_node = NodePath("SeverPoint")
+
+[node name="GirderShape" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_girder")
+
+[node name="SeverPoint" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+position = Vector2(0, -40)
+
+[node name="SeverShape" type="CollisionShape2D" parent="SeverPoint"]
+shape = SubResource("RectangleShape2D_chain")
+
+[connection from="SeverPoint" signal="body_entered" to="../HangingGirder" method="_on_sever_shot"]

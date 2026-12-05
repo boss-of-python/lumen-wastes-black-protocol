@@ -1,0 +1,42 @@
+[gd_scene load_steps=7 format=3 uid="uid://atv_lumen_001"]
+
+[ext_resource type="Script" path="res://src/player/ArmoredATV.gd" id="1_atv"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_chassis"]
+size = Vector2(120, 60)
+[sub_resource type="CircleShape2D" id="CircleShape2D_wheel"]
+radius = 22.0
+
+[node name="ArmoredATV" type="RigidBody2D"]
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("1_atv")
+
+[node name="Chassis" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_chassis")
+
+[node name="FrontWheel" type="RigidBody2D" parent="."]
+position = Vector2(35, 22)
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FrontWheel"]
+shape = SubResource("CircleShape2D_wheel")
+
+[node name="RearWheel" type="RigidBody2D" parent="."]
+position = Vector2(-35, 22)
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RearWheel"]
+shape = SubResource("CircleShape2D_wheel")
+
+[node name="FrontWheelJoint" type="PinJoint2D" parent="."]
+
+[node name="RearWheelJoint" type="PinJoint2D" parent="."]
+
+[node name="RoofTurret" type="Node2D" parent="."]
+position = Vector2(0, -30)
+
+[node name="BoostBar" type="ProgressBar" parent="."]
+position = Vector2(-60, -50)
+size_flags_horizontal = 3

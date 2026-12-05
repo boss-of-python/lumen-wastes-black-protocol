@@ -97,12 +97,21 @@ func _execute_attack() -> void:
 	_change_state(PHASE_STATE_ATTACK)
 	_attack_timer = 1.0
 	match _current_attack:
-		"rocket_barrage":
+		"rocket_barrage", "missile_barrage", "gunship_barrage":
 			_spawn_rockets(3)
-		"summon_mutants":
+		"summon_mutants", "drone_swarm", "army_of_echoes":
 			_summon_minions("mutants", 2)
-		"charge_rush", "drill_charge", "flame_dash":
+		"charge_rush", "drill_charge", "flame_dash", "leviathan_whip":
 			velocity = Vector2(facing * 480.0, 0.0)
+		_:
+			# Default ranged attack: damage the player if within a moderate
+			# range. Previously, any attack name not explicitly listed
+			# (most boss attacks in enemies.json) fell through with no effect.
+			var player := get_tree().get_first_node_in_group("player")
+			if player != null:
+				var dist := global_position.distance_to(player.global_position)
+				if dist <= 200.0 and player.has_method("take_damage"):
+					player.call("take_damage", float(boss_data.get("damage", 20.0)))
 
 func _spawn_rockets(count: int) -> void:
 	if not _rockets_bashable:
@@ -131,9 +140,12 @@ func _summon_minions(faction: String, count: int) -> void:
 	for i in count:
 		var agent := agent_scene.instantiate() as CharacterBody2D
 		agent.set("faction", faction)
+		get_tree().current_scene.add_child(agent)
+		# Set HP *after* add_child so FactionAgent._ready() ->
+		# _load_faction_config() has already run and won't overwrite the
+		# boss-scaled HP with the JSON faction default.
 		agent.set("max_hp", hp * 0.1)
 		agent.set("hp", hp * 0.1)
-		get_tree().current_scene.add_child(agent)
 		agent.global_position = global_position + Vector2(randf_range(-80.0, 80.0), 20.0)
 
 func _change_state(new_state: int) -> void:
@@ -144,8 +156,10 @@ func _change_state(new_state: int) -> void:
 func take_damage(amount: float) -> void:
 	var effective := amount
 	if armor_integrity > 0.0:
-		var shear := amount * ARMOR_SHEAR_PER_HIT
-		armor_integrity = max(0.0, armor_integrity - shear)
+		# Each hit shears a fixed fraction of the *remaining* armor, so
+		# armor degrades gradually over multiple hits rather than being
+		# destroyed in one shot by a high-damage weapon.
+		armor_integrity = max(0.0, armor_integrity - ARMOR_SHEAR_PER_HIT)
 		effective = amount * (1.0 - armor_integrity)
 	hp -= effective
 	_check_phase_progression()
@@ -154,7 +168,10 @@ func take_damage(amount: float) -> void:
 
 func _check_phase_progression() -> void:
 	var threshold := max_hp / float(max_phases)
-	var new_phase := int(ceil(hp / threshold))
+	# Phase increases as HP drops: full HP = phase 1, low HP = max_phases.
+	# The previous formula (ceil(hp / threshold)) was inverted, giving
+	# phase max_phases at full HP and phase 1 at low HP.
+	var new_phase := max_phases - int(ceil(hp / threshold)) + 1
 	if new_phase != current_phase and new_phase >= 1 and new_phase <= max_phases:
 		current_phase = new_phase
 		phase_changed.emit(current_phase)

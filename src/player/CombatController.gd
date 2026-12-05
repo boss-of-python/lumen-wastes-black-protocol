@@ -32,6 +32,10 @@ var _transformation_active := ""
 var _spells_active: Dictionary = {}
 var _fire_cooldown := 0.0
 var _melee_cooldown := 0.0
+var _reloading: bool = false
+var _reload_timer: float = 0.0
+var _reload_duration: float = 0.0
+var _ammo: Dictionary = {}
 
 signal weapon_fired(weapon_id: String)
 signal stance_changed(stance: String)
@@ -56,6 +60,10 @@ func _load_weapons() -> void:
 		_weapons[weapon["id"]] = weapon
 		_weapon_order.append(weapon["id"])
 	_attachment_definitions = data.get("gunsmith", {}).get("attachments", {})
+	# Initialize ammo for every weapon to its full magazine size.
+	_ammo.clear()
+	for w in _weapons:
+		_ammo[w] = int(_weapons[w].get("mag_size", 10))
 	if not _weapons.has(_current_weapon) and not _weapon_order.is_empty():
 		_current_weapon = _weapon_order[0]
 
@@ -64,6 +72,9 @@ func get_weapon(weapon_id: String) -> Dictionary:
 
 func get_attachments_equipped() -> Array[String]:
 	return _attachments_equipped.duplicate()
+
+func get_attachment_definitions() -> Dictionary:
+	return _attachment_definitions.duplicate(true)
 
 func equip_attachment(attachment_id: String) -> bool:
 	if _attachments_equipped.size() >= 5 or _attachments_equipped.has(attachment_id) or not _attachment_definitions.has(attachment_id):
@@ -118,6 +129,10 @@ func cycle_weapon(direction: int) -> String:
 func _process(delta: float) -> void:
 	_fire_cooldown = maxf(0.0, _fire_cooldown - delta)
 	_melee_cooldown = maxf(0.0, _melee_cooldown - delta)
+	if _reloading:
+		_reload_timer = max(0.0, _reload_timer - delta)
+		if _reload_timer <= 0.0:
+			_finish_reload()
 	_regen_energy(delta)
 	_tick_spells(delta)
 	_handle_input()
@@ -131,14 +146,43 @@ func _handle_input() -> void:
 		if Input.is_action_just_pressed("spell_" + spell): cast_spell(spell)
 
 func fire_weapon() -> Dictionary:
+	if _reloading:
+		return {}
 	var stats := get_effective_stats(_current_weapon)
 	if stats.is_empty(): return {}
+	var remaining: int = int(_ammo.get(_current_weapon, 0))
+	if remaining <= 0:
+		return {}
+	_ammo[_current_weapon] = remaining - 1
 	_fire_cooldown = float(stats.get("fire_rate", 0.15))
 	weapon_fired.emit(_current_weapon)
 	return {"weapon_id": _current_weapon, "damage": stats.get("damage", 10.0), "spread": stats.get("spread", 0.05), "bullet_speed": stats.get("bullet_speed", 800.0), "pierce": stats.get("pierce", 0), "pellets": stats.get("pellets", 1), "status": stats.get("status", ""), "crit_chance": stats.get("crit_chance", 0.0)}
 
 func start_reload() -> String:
-	return "tactical" if int(get_effective_stats(_current_weapon).get("mag_size", 10)) > 10 else "dry"
+	if _reloading:
+		return "tactical" if int(get_effective_stats(_current_weapon).get("mag_size", 10)) > 10 else "dry"
+	var mag_size: int = int(get_effective_stats(_current_weapon).get("mag_size", 10))
+	var current: int = int(_ammo.get(_current_weapon, 0))
+	if current >= mag_size:
+		return "tactical" if mag_size > 10 else "dry"
+	var is_tactical: bool = mag_size > 10
+	_reloading = true
+	_reload_duration = float(get_effective_stats(_current_weapon).get("reload_time", 1.5))
+	_reload_timer = _reload_duration
+	return "tactical" if is_tactical else "dry"
+
+func _finish_reload() -> void:
+	_reloading = false
+	var mag_size: int = int(get_effective_stats(_current_weapon).get("mag_size", 10))
+	_ammo[_current_weapon] = mag_size
+
+func get_ammo(weapon_id: String) -> int:
+	if weapon_id == "":
+		weapon_id = _current_weapon
+	return int(_ammo.get(weapon_id, 0))
+
+func is_reloading() -> bool:
+	return _reloading
 
 func set_stance(stance: String) -> bool:
 	if not STANCE_DAMAGE.has(stance): return false

@@ -71,7 +71,10 @@ func _execute_bash(target: Node) -> void:
 	# Fling the target in the opposite vector.
 	if target.has_method("apply_bash_launch"):
 		target.call("apply_bash_launch", -dir)
-	elif target.has_method("take_damage"):
+	# Apply bash damage to every target that can receive it, regardless of
+	# whether it was also launched. The previous elif meant launched targets
+	# (all enemies, bosses, barrels) never took BASH_DAMAGE at all.
+	if target.has_method("take_damage"):
 		target.call("take_damage", BASH_DAMAGE)
 
 	# Boss rockets are flung at 1.45x speed and deal bash damage on impact.

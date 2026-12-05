@@ -91,12 +91,15 @@ func _apply_safe_area() -> void:
 		return
 	var scale := viewport / Vector2(DisplayServer.window_get_size())
 	var inset := Rect2(Vector2(safe.position) * scale, Vector2(safe.size) * scale)
+	# Clamp the top strip so it stays on-screen even when the safe area
+	# is narrower than the strip's 480px width.
+	var top_x := clamp(inset.position.x, 0.0, max(0.0, viewport.x - 480.0))
 	if _top_strip != null:
-		_top_strip.position = inset.position + Vector2(inset.size.x - 480.0, SAFE_AREA_MARGIN)
+		_top_strip.position = Vector2(top_x, inset.position.y + SAFE_AREA_MARGIN)
 	if _left_stick != null:
 		_left_stick.position = inset.position + Vector2(SAFE_AREA_MARGIN, inset.size.y - 220.0)
 	if _right_stick != null:
-		_right_stick.position = inset.position + Vector2(inset.size.x - 220.0, inset.size.y - 220.0)
+		_right_stick.position = inset.position + Vector2(max(0.0, inset.size.x - 220.0), inset.size.y - 220.0)
 
 func vibrate(duration_ms: int) -> void:
 	if duration_ms > 0:
