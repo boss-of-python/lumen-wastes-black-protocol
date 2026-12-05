@@ -29,11 +29,17 @@ var _left_touch_id: int = -1
 var _right_touch_id: int = -1
 var _left_origin := Vector2.ZERO
 var _right_origin := Vector2.ZERO
+var _right_press_time: int = 0
+var _right_press_pos := Vector2.ZERO
 var _using_gamepad: bool = false
 var _pressed_actions: Array[String] = []
 
 signal aim_vector_changed(vector: Vector2)
 signal move_vector_changed(vector: Vector2)
+signal jump_requested()
+
+const JUMP_TAP_MAX_DIST: float = 24.0
+const JUMP_TAP_MAX_TIME: float = 0.18
 
 func _ready() -> void:
 	Engine.max_fps = TARGET_FPS
@@ -81,6 +87,8 @@ func _input(event: InputEvent) -> void:
 				_right_touch_id = touch.index
 				_right_origin = touch.position
 				_right_vector = Vector2.ZERO
+				_right_press_time = Time.get_ticks_msec()
+				_right_press_pos = touch.position
 		else:
 			if touch.index == _left_touch_id:
 				_left_touch_id = -1
@@ -88,12 +96,21 @@ func _input(event: InputEvent) -> void:
 			if touch.index == _right_touch_id:
 				_right_touch_id = -1
 				_right_vector = Vector2.ZERO
+				_try_jump_tap(touch.position)
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if drag.index == _left_touch_id:
 			_left_vector = _stick_vector(drag.position, _left_origin)
 		elif drag.index == _right_touch_id:
 			_right_vector = _stick_vector(drag.position, _right_origin)
+
+# A quick tap on the right stick (minimal drag, short hold) requests a jump.
+# A real aim gesture holds and drags, so it won't be misread as a jump.
+func _try_jump_tap(release_pos: Vector2) -> void:
+	var elapsed_seconds: float = float(Time.get_ticks_msec() - _right_press_time) / 1000.0
+	var drag_dist := release_pos.distance_to(_right_press_pos)
+	if elapsed_seconds <= JUMP_TAP_MAX_TIME and drag_dist <= JUMP_TAP_MAX_DIST:
+		jump_requested.emit()
 
 func _update_gamepad_detection() -> void:
 	_using_gamepad = Input.get_connected_joypads().size() > 0

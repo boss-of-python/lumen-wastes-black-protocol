@@ -247,6 +247,25 @@ func _test_mobile_controls() -> void:
 	aim_release.position = aim_drag.position
 	aim_release.pressed = false
 	hud.call("_input", aim_release)
+	Input.action_press("aim_up")
+	await physics_frame
+	var keyboard_aim: Vector2 = player.call("get_aim_direction")
+	_assert(keyboard_aim.y < 0.0, "Keyboard aim action reaches combat")
+	Input.action_release("aim_up")
+	player.set("_jump_buffer_timer", 0.0)
+	var tap_origin: Vector2 = right_stick.get_global_rect().get_center()
+	var tap_press := InputEventScreenTouch.new()
+	tap_press.index = 2
+	tap_press.position = tap_origin
+	tap_press.pressed = true
+	hud.call("_input", tap_press)
+	var tap_release := InputEventScreenTouch.new()
+	tap_release.index = 2
+	tap_release.position = tap_origin
+	tap_release.pressed = false
+	hud.call("_input", tap_release)
+	_assert(float(player.get("_jump_buffer_timer")) > 0.0, "Quick right-stick tap requests jump")
+	player.set("_jump_buffer_timer", 0.0)
 	var start_y: float = player.global_position.y
 	var jump_button := hud.get_node("ActionButtons/JumpButton") as Button
 	jump_button.emit_signal("button_down")
