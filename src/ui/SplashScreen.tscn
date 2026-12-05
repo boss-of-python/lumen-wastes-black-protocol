@@ -12,7 +12,7 @@ grow_vertical = 2
 script = ExtResource("1_splash")
 
 [node name="SplashRoot" type="Control" parent="."]
-layout_mode = 2
+layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.15
 anchor_right = 0.85
@@ -22,7 +22,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="TitleLabel" type="Label" parent="SplashRoot"]
-layout_mode = 2
+layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.0
 anchor_right = 1.0
@@ -35,7 +35,7 @@ vertical_alignment = 1
 text = "A GAME BY TARUN LOGANATHAN"
 
 [node name="FooterLabel" type="Label" parent="SplashRoot"]
-layout_mode = 2
+layout_mode = 1
 anchors_preset = 12
 anchor_left = 0.0
 anchor_right = 1.0
