@@ -7,8 +7,8 @@ size = Vector2(120, 60)
 radius = 22.0
 
 [node name="ArmoredATV" type="RigidBody2D"]
-collision_layer = 8
-collision_mask = 0
+collision_layer = 64
+collision_mask = 1
 script = ExtResource("1_atv")
 
 [node name="Chassis" type="CollisionShape2D" parent="."]
@@ -16,23 +16,31 @@ shape = SubResource("RectangleShape2D_chassis")
 
 [node name="FrontWheel" type="RigidBody2D" parent="."]
 position = Vector2(35, 22)
-collision_layer = 8
-collision_mask = 0
+collision_layer = 64
+collision_mask = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FrontWheel"]
 shape = SubResource("CircleShape2D_wheel")
 
 [node name="RearWheel" type="RigidBody2D" parent="."]
 position = Vector2(-35, 22)
-collision_layer = 8
-collision_mask = 0
+collision_layer = 64
+collision_mask = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RearWheel"]
 shape = SubResource("CircleShape2D_wheel")
 
 [node name="FrontWheelJoint" type="PinJoint2D" parent="."]
+node_a = NodePath("FrontWheel")
+node_b = NodePath(".")
+local_a = Vector2(0, 0)
+local_b = Vector2(35, 22)
 
 [node name="RearWheelJoint" type="PinJoint2D" parent="."]
+node_a = NodePath("RearWheel")
+node_b = NodePath(".")
+local_a = Vector2(0, 0)
+local_b = Vector2(-35, 22)
 
 [node name="RoofTurret" type="Node2D" parent="."]
 position = Vector2(0, -30)

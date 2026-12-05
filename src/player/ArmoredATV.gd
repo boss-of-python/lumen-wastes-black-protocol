@@ -26,10 +26,21 @@ var max_hp: float = 200.0
 
 func _ready() -> void:
 	set_physics_process(true)
+	# Wire the wheel joints to their bodies. A PinJoint2D needs both
+	# node_a (the wheel) and node_b (the chassis) plus the anchor offsets,
+	# otherwise the wheels are not constrained and detach from the ATV.
+	# local_a is the anchor on the wheel (its center); local_b is the
+	# anchor on the chassis (the wheel's mounting point).
 	if _front_joint != null:
-		_front_joint.local_a = Vector2(-WHEEL_BASE / 2.0, WHEEL_RADIUS)
+		_front_joint.node_a = NodePath("FrontWheel")
+		_front_joint.node_b = NodePath(".")
+		_front_joint.local_a = Vector2.ZERO
+		_front_joint.local_b = Vector2(WHEEL_BASE / 2.0, WHEEL_RADIUS)
 	if _rear_joint != null:
-		_rear_joint.local_a = Vector2(WHEEL_BASE / 2.0, WHEEL_RADIUS)
+		_rear_joint.node_a = NodePath("RearWheel")
+		_rear_joint.node_b = NodePath(".")
+		_rear_joint.local_a = Vector2.ZERO
+		_rear_joint.local_b = Vector2(-WHEEL_BASE / 2.0, WHEEL_RADIUS)
 	add_to_group("vehicle")
 
 func _physics_process(delta: float) -> void:
