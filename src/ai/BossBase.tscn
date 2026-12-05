@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3 uid="uid://bossbase_lumen_001"]
+
+[ext_resource type="Script" path="res://src/ai/BossBase.gd" id="1_boss"]
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_boss"]
+radius = 28.0
+height = 80.0
+
+[node name="BossBase" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_boss")
+boss_id = "stone_colossus"
+
+[node name="Sprite" type="Sprite2D" parent="."]
+centered = true
+offset = Vector2(0, 0)
+
+[node name="Hitbox" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("CapsuleShape2D_boss")

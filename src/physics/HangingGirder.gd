@@ -29,7 +29,7 @@ func _find_chain_joint() -> void:
 		return
 	_chain_joint = chain.get_node_or_null("ChainPin") as PinJoint2D
 
-func _on_sever_shot(_damage: float) -> void:
+func _on_sever_shot(_body: Node) -> void:
 	sever_chain()
 
 func sever_chain() -> void:

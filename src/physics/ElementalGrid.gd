@@ -18,6 +18,9 @@ const CHAIN_STUN_RADIUS: float = 160.0
 
 var _ignited: bool = false
 var _burn_timer: float = 0.0
+var _dissolve_cooldown: float = 0.0
+
+const DISOLVE_COOLDOWN: float = 0.5
 
 signal ignited()
 signal chain_stunned(targets: Array)
@@ -58,6 +61,8 @@ func _process(delta: float) -> void:
 		_burn_timer -= delta
 		if _burn_timer <= 0.0:
 			extinguish()
+	if _dissolve_cooldown > 0.0:
+		_dissolve_cooldown = max(0.0, _dissolve_cooldown - delta)
 
 func _chain_stun(source: Node) -> void:
 	var stunned: Array = []
@@ -72,9 +77,16 @@ func _chain_stun(source: Node) -> void:
 		AudioDirector.play_sfx("radio")
 
 func _dissolve_grate_above(_body: Node) -> void:
+	# Rate-limit dissolving so a body lingering in the acid pool doesn't
+	# spam take_damage on the same grates every frame.
+	if _dissolve_cooldown > 0.0:
+		return
+	_dissolve_cooldown = DISOLVE_COOLDOWN
 	# Find destructible props above the pool and dissolve them.
 	var tree := get_tree()
 	for node in tree.get_nodes_in_group("destructible_prop"):
+		if not node.is_inside_tree():
+			continue
 		if node.global_position.y >= global_position.y - 80.0 \
 				and abs(node.global_position.x - global_position.x) <= 40.0:
 			if node.has_method("take_damage"):

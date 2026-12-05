@@ -18,15 +18,12 @@ func _ready() -> void:
 	setup_input_actions()
 
 func setup_input_actions() -> void:
-	_add_key_action("move_left", KEY_LEFT)
 	_add_key_action("move_left", KEY_A)
-	_add_key_action("move_right", KEY_RIGHT)
 	_add_key_action("move_right", KEY_D)
-	_add_key_action("move_up", KEY_UP)
-	_add_key_action("move_down", KEY_DOWN)
+	_add_key_action("move_up", KEY_W)
+	_add_key_action("move_down", KEY_S)
 	_add_key_action("jump", KEY_SPACE)
 	_add_key_action("dash", KEY_SHIFT)
-	_add_key_action("shoot", KEY_W)
 	_add_mouse_button_action("shoot", MOUSE_BUTTON_LEFT)
 	_add_key_action("reload", KEY_R)
 	_add_key_action("swap_weapon", KEY_Q)
@@ -219,4 +216,7 @@ func merge_flags(flags: Dictionary) -> void:
 	for key in flags:
 		existing[key] = flags[key]
 	data["narrative_flags"] = existing
-	_write_slot_file(current_slot, data)
+	var err := _write_slot_file(current_slot, data)
+	if err == OK:
+		_slots[current_slot] = data
+		load_completed.emit(current_slot)

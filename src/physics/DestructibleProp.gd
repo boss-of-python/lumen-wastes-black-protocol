@@ -26,6 +26,10 @@ func _ready() -> void:
 	if prop_kind == PropKind.BARREL:
 		add_to_group("bashable_barrel")
 	if prop_kind == PropKind.DYNAMITE:
+		# Arm the fuse immediately so dynamite auto-detonates after the
+		# fuse expires. Previously _dynamite_armed was only set by
+		# apply_bash_launch(), meaning un-bashed dynamite never exploded.
+		_dynamite_armed = true
 		_dynamite_timer = DYNAMITE_FUSE
 	hp = max_hp
 

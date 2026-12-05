@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3 uid="uid://elementalgrid_lumen_001"]
+
+[ext_resource type="Script" path="res://src/physics/ElementalGrid.gd" id="1_grid"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pool"]
+size = Vector2(80, 40)
+
+[node name="ElementalGrid" type="Area2D"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1_grid")
+element = 0
+burn_rate = 0.5
+
+[node name="Sprite" type="Sprite2D" parent="."]
+centered = true
+offset = Vector2(0, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_pool")

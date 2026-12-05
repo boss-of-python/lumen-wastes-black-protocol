@@ -29,6 +29,8 @@ func _refresh_continue_button() -> void:
 	_continue_button.disabled = not  has_save
 
 func _on_new_game_pressed() -> void:
+	if NarrativeStateManager != null:
+		NarrativeStateManager.clear_flags()
 	GameState.save_to_slot(0, "New Game")
 	get_tree().change_scene_to_file(GAMEPLAY_SCENE)
 

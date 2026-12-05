@@ -50,9 +50,10 @@ func _pull_to_anchor(delta: float) -> void:
 	if to_anchor.length() < 14.0:
 		_release()
 		return
-	# Use set_external_velocity so the player's _handle_movement doesn't
-	# overwrite the pull velocity before move_and_slide runs.
-	var new_vel := player.velocity + to_anchor.normalized() * pull_speed * delta
+	# Set the velocity directly toward the anchor at the pull speed.
+	# Adding to the current velocity each frame would accumulate without
+	# bound, causing the player to accelerate infinitely during a grapple.
+	var new_vel := to_anchor.normalized() * pull_speed
 	if player.has_method("set_external_velocity"):
 		player.call("set_external_velocity", new_vel)
 	else:

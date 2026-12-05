@@ -11,6 +11,7 @@ const WALL_KICK_VELOCITY: Vector2 = Vector2(340.0, -460.0)
 const WALL_SLIDE_MAX_VY: float = 120.0
 const COYOTE_TIME: float = 0.12
 const JUMP_BUFFER: float = 0.12
+const WALL_SLIDE_GRACE: float = 0.05
 const DOUBLE_JUMP_COUNT: int = 2
 const DOUBLE_JUMP_COUNT_TRIPLE: int = 3
 const PHASE_DASH_SPEED: float = 640.0
@@ -24,6 +25,7 @@ const FIRE_LAYER_PLAYER: int = 4
 @onready var _anim_player: AnimationPlayer = $AnimationPlayer if has_node("AnimationPlayer") else null
 @onready var _skeleton: Skeleton2D = $Skeleton2D if has_node("Skeleton2D") else null
 @onready var _scarf_point: Node2D = $ScarfPoint if has_node("ScarfPoint") else null
+@onready var _wall_ray: RayCast2D = $WallRay if has_node("WallRay") else null
 
 var max_hp: float = 100.0
 var hp: float = 100.0
@@ -43,6 +45,7 @@ var _facing: int = 1
 var _on_wall_left: bool = false
 var _on_wall_right: bool = false
 var _wall_slide_timer: float = 0.0
+var _was_on_wall: bool = false
 var _scarf_pos := Vector2.ZERO
 var _scarf_vel := Vector2.ZERO
 var _velocity_locked: bool = false
@@ -53,6 +56,12 @@ signal dash_executed()
 func _ready() -> void:
 	add_to_group("player")
 	set_physics_process(true)
+	if _wall_ray == null:
+		_wall_ray = RayCast2D.new()
+		_wall_ray.name = "WallRay"
+		_wall_ray.enabled = true
+		_wall_ray.collision_mask = ~PHYSICS_LAYER_PLAYER
+		add_child(_wall_ray)
 
 func _physics_process(delta: float) -> void:
 	if TimeManager == null:
@@ -128,9 +137,16 @@ func _handle_movement(delta: float) -> void:
 	if not  is_on_floor():
 		_velocity.y += GRAVITY * delta
 		if _on_wall_left or _on_wall_right:
-			_wall_slide_timer = 0.05
+			# Start the wall-slide grace timer only on the initial contact
+			# frame. Refreshing it every frame would prevent the timer from
+			# ever expiring, making the grace period meaningless.
+			if not _was_on_wall:
+				_wall_slide_timer = WALL_SLIDE_GRACE
+			_was_on_wall = true
 			if _wall_slide_timer > 0.0 and _velocity.y > WALL_SLIDE_MAX_VY:
 				_velocity.y = WALL_SLIDE_MAX_VY
+	else:
+		_was_on_wall = false
 
 	# Jump execution (buffered + coyote).
 	var jump_consumed: bool = false
@@ -208,6 +224,7 @@ func set_external_velocity(vel: Vector2) -> void:
 func reset_air_ability() -> void:
 	_air_jumps_used = 0
 	_dash_cooldown = 0.0
+	_coyote_timer = 0.0
 	air_jump_reset.emit()
 
 func _apply_gravity(delta: float) -> void:
@@ -231,21 +248,16 @@ func _update_wall_state() -> void:
 		_on_wall_right = right
 
 func _wall_query(offset: Vector2) -> bool:
-	var ray := RayCast2D.new()
-	ray.enabled = true
+	if _wall_ray == null:
+		return false
 	# RayCast2D position is relative to its parent (this player node),
 	# so use the offset directly rather than the global position.
-	ray.position = offset
-	ray.target_position = Vector2(offset.x * 3.0, 0.0)
-	ray.collision_mask = ~PHYSICS_LAYER_PLAYER
-	ray.disabled = false
-	add_child(ray)
+	_wall_ray.position = offset
+	_wall_ray.target_position = Vector2(offset.x * 3.0, 0.0)
 	# A RayCast2D needs at least one physics tick to process after being
 	# added to the tree; force an immediate update before querying.
-	ray.force_raycast_update()
-	var hit := ray.is_colliding()
-	ray.queue_free()
-	return hit
+	_wall_ray.force_raycast_update()
+	return _wall_ray.is_colliding()
 
 # ---------------------------------------------------------------------------
 # Scarf Verlet

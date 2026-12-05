@@ -18,6 +18,8 @@ func set_velocity(new_velocity: Vector2) -> void:
 	velocity = new_velocity
 
 func _on_body_entered(body: Node) -> void:
+	if not is_instance_valid(body):
+		return
 	if body.has_group("player") or body.has_group("enemy"):
 		if body.has_method("take_damage"):
 			body.call("take_damage", bash_damage)

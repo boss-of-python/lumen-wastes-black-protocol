@@ -49,7 +49,18 @@ func _make_ending_node(ending: Dictionary) -> Button:
 	btn.disabled = not unlocked
 	btn.modulate = Color(1.0, 0.84, 0.36) if unlocked else Color(0.4, 0.4, 0.4)
 	btn.tooltip_text = "Ending %d / %d" % [id, TOTAL_ENDINGS]
+	# Connect the pressed signal so clicking an unlocked ending does
+	# something. Previously the button had no handler and was inert.
+	if unlocked:
+		btn.pressed.connect(_on_ending_pressed.bind(ending))
 	return btn
+
+func _on_ending_pressed(ending: Dictionary) -> void:
+	var id: int = ending["id"]
+	# Jump to the crossroad that leads toward this ending if possible,
+	# otherwise just acknowledge the selection.
+	var branch: String = ending.get("branch", "?")
+	_codex_label.text = "Selected: Ending %d — %s (Branch %s)" % [id, ending.get("name", ""), branch]
 
 func _refresh_codex() -> void:
 	_codex_label.text = "Ending Codex: %d / %d Unlocked" % [GameState.get_unlocked_count(), TOTAL_ENDINGS]
