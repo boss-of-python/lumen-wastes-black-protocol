@@ -22,10 +22,18 @@ const PHASE_DASH_COOLDOWN: float = 0.65
 const PHYSICS_LAYER_PLAYER: int = 1
 const FIRE_LAYER_PLAYER: int = 4
 
+# Aim / utility tuning.
+const AIM_DISTANCE: float = 220.0
+const INTERACT_RANGE: float = 80.0
+const MEDKIT_HEAL: float = 40.0
+const MEDKIT_COOLDOWN: float = 4.0
+const NVG_TINT: Color = Color(0.45, 0.85, 0.55, 0.55)
+
 @onready var _anim_player: AnimationPlayer = $AnimationPlayer if has_node("AnimationPlayer") else null
 @onready var _skeleton: Skeleton2D = $Skeleton2D if has_node("Skeleton2D") else null
 @onready var _scarf_point: Node2D = $ScarfPoint if has_node("ScarfPoint") else null
 @onready var _wall_ray: RayCast2D = $WallRay if has_node("WallRay") else null
+@onready var _sprite: Sprite2D = $Sprite if has_node("Sprite") else null
 
 var max_hp: float = 100.0
 var hp: float = 100.0
@@ -50,18 +58,56 @@ var _scarf_pos := Vector2.ZERO
 var _scarf_vel := Vector2.ZERO
 var _velocity_locked: bool = false
 
+# ---- Aim / interact / utility state ----
+var _nvg_active: bool = false
+var _focus_active: bool = false
+var _medkit_cooldown: float = 0.0
+var _aim_vector := Vector2.ZERO
+var _mobile_move_vector := Vector2.ZERO
+var _mobile_aim_vector := Vector2.ZERO
+
 signal air_jump_reset()
 signal dash_executed()
+signal interact_triggered()
+signal medkit_used()
 
 func _ready() -> void:
 	add_to_group("player")
 	set_physics_process(true)
+	# Defer so MobileHUD (a sibling) has finished its own _ready() and joined
+	# the "mobile_hud" group before we look it up.
+	call_deferred("_connect_mobile_hud")
 	if _wall_ray == null:
 		_wall_ray = RayCast2D.new()
 		_wall_ray.name = "WallRay"
 		_wall_ray.enabled = true
 		_wall_ray.collision_mask = ~PHYSICS_LAYER_PLAYER
 		add_child(_wall_ray)
+
+# Bridge the mobile touch-stick HUD to this player. MobileHUD is a sibling
+# node under the level scene; locate it via its group, falling back to a
+# recursive search from the tree root. Its move/aim vectors feed movement
+# and aiming so touch controls are fully usable.
+func _connect_mobile_hud() -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var hud: Control = tree.get_first_node_in_group("mobile_hud") as Control
+	if hud == null or not hud.has_signal("move_vector_changed"):
+		return
+	hud.move_vector_changed.connect(_on_mobile_move_changed)
+	hud.aim_vector_changed.connect(_on_mobile_aim_changed)
+	if hud.has_signal("jump_requested"):
+		hud.jump_requested.connect(_on_mobile_jump_requested)
+
+func _on_mobile_jump_requested() -> void:
+	_jump_buffer_timer = JUMP_BUFFER
+
+func _on_mobile_move_changed(vector: Vector2) -> void:
+	_mobile_move_vector = vector
+
+func _on_mobile_aim_changed(vector: Vector2) -> void:
+	_mobile_aim_vector = vector
 
 func _physics_process(delta: float) -> void:
 	if TimeManager == null:
@@ -109,6 +155,39 @@ func _handle_input(delta: float) -> void:
 	if dash_unlocked and Input.is_action_just_pressed("dash") and _dash_cooldown <= 0.0 \
 			and not  _is_dashing():
 		_start_dash()
+
+	# Utility timers.
+	_medkit_cooldown = max(0.0, _medkit_cooldown - delta)
+
+	# ---- Aim (arrow keys / mobile right stick) ----
+	_update_aim_vector()
+	if _aim_vector.length() > 0.0 and (_skeleton != null):
+		var aim_world := global_position + _aim_vector * AIM_DISTANCE
+		aim_towards(aim_world)
+
+	# ---- Interact (E) ----
+	if Input.is_action_just_pressed("interact"):
+		_try_interact()
+
+	# ---- Medkit (M) ----
+	if Input.is_action_just_pressed("medkit") and _medkit_cooldown <= 0.0 and hp < max_hp:
+		heal(MEDKIT_HEAL)
+		_medkit_cooldown = MEDKIT_COOLDOWN
+		medkit_used.emit()
+
+	# ---- Night Vision toggle (N) ----
+	if Input.is_action_just_pressed("nvg_toggle"):
+		_nvg_active = not _nvg_active
+		_apply_nvg_tint()
+
+	# ---- Focus mode toggle (F) ----
+	if Input.is_action_just_pressed("focus"):
+		_focus_active = not _focus_active
+		if TimeManager != null:
+			if _focus_active:
+				TimeManager.activate_focus_slow_mo()
+			else:
+				TimeManager.release_slow_mo()
 
 	# Kinetic Bash / Grapple / Melee delegate to CombatController.
 	if has_node("/root/CombatController"):
@@ -187,6 +266,11 @@ func _get_input_x() -> float:
 		x -= 1.0
 	if Input.is_action_pressed("move_right"):
 		x += 1.0
+	# Mobile touch-stick movement supplements keyboard/gamepad.
+	if _mobile_move_vector.x > 0.2:
+		x = 1.0 if x <= 0.0 else x
+	elif _mobile_move_vector.x < -0.2:
+		x = -1.0 if x >= 0.0 else x
 	return x
 
 func _max_air_jumps() -> int:
@@ -283,6 +367,57 @@ func aim_towards(world_point: Vector2) -> void:
 	if bone_idx >= 0:
 		var angle := aim_dir.angle()
 		_skeleton.set_bone_pose_rotation(bone_idx, angle)
+
+# Build the aim vector from arrow keys, falling back to the mobile aim stick
+# when no keyboard/gamepad aim input is present.
+func _update_aim_vector() -> void:
+	var x := 0.0
+	var y := 0.0
+	if Input.is_action_pressed("aim_left"):
+		x -= 1.0
+	if Input.is_action_pressed("aim_right"):
+		x += 1.0
+	if Input.is_action_pressed("aim_up"):
+		y -= 1.0
+	if Input.is_action_pressed("aim_down"):
+		y += 1.0
+	if x != 0.0 or y != 0.0:
+		_aim_vector = Vector2(x, y).normalized()
+	elif _mobile_aim_vector.length() > 0.05:
+		_aim_vector = _mobile_aim_vector
+	else:
+		_aim_vector = Vector2.ZERO
+
+# Interact: face the nearest interactable within range and emit a signal so
+# scene-specific logic (terminals, chests, NPCs) can react.
+func _try_interact() -> void:
+	var targets := _find_interactables()
+	if targets.is_empty():
+		return
+	var best: Node = null
+	var best_dist := INTERACT_RANGE
+	for node in targets:
+		var d := global_position.distance_to(node.global_position)
+		if d < best_dist:
+			best_dist = d
+			best = node
+	if best != null:
+		if _skeleton != null and _aim_vector.length() > 0.0:
+			aim_towards(global_position + _aim_vector * AIM_DISTANCE)
+		if best.has_method("on_interacted"):
+			best.call("on_interacted", global_position)
+		interact_triggered.emit(best)
+
+func _find_interactables() -> Array:
+	if get_tree() == null:
+		return []
+	return get_tree().get_nodes_in_group("interactable")
+
+# Night-vision tint overlay via the sprite's modulate color.
+func _apply_nvg_tint() -> void:
+	if _sprite == null:
+		return
+	_sprite.modulate = NVG_TINT if _nvg_active else Color(1.0, 1.0, 1.0, 1.0)
 
 # ---------------------------------------------------------------------------
 # Combat interface

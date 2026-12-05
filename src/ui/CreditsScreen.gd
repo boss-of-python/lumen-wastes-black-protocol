@@ -4,6 +4,9 @@ extends Control
 const SKIP_DELAY: float = 3.0
 const CREDIT_SPEED: float = 40.0
 const MAIN_MENU_SCENE := "res://src/ui/MainMenu.tscn"
+# A single, light romantic note that frames every ending reveal. Subtle:
+# a quiet suggestion of the bond that outlasts the wastes, not a rewrite.
+const ROMANTIC_TAGLINE: String = "In the end, the one light that never faded was the one they carried together."
 const BILLING_LINES: Array[String] = [
 	"Created, Directed & Developed by: Tarun Loganathan",
 	"",
@@ -14,6 +17,7 @@ const BILLING_LINES: Array[String] = [
 
 @onready var _roll: Control = $RollingCredits
 @onready var _unlock_card: Label = $UnlockCard
+@onready var _tagline: Label = $Tagline
 @onready var _skip_hint: Label = $SkipHint
 var _ending_id: int = -1
 var _roll_position: float = 0.0
@@ -61,6 +65,10 @@ func _setup_credits() -> void:
 	_roll.size.y = y_offset
 	_unlock_card.text = "Ending #%d / 30 Unlocked" % _ending_id if _ending_id > 0 else ""
 	_unlock_card.modulate = Color(1.0, 0.84, 0.36)
+	# Show the light romantic tagline only when an ending is actually revealed,
+	# so it underscores the story's emotional close without crowding the menu.
+	_tagline.text = ROMANTIC_TAGLINE if _ending_id > 0 else ""
+	_tagline.modulate = Color(0.8, 0.78, 0.7, 0.85)
 	_skip_hint.text = "Skip available in 3s"
 	if _skip_timer != null:
 		_skip_timer.queue_free()
