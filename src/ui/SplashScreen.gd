@@ -23,10 +23,16 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_finish_splash()
+	# Allow tapping to skip the splash on mobile devices.
+	if event is InputEventScreenTouch and event.pressed:
+		_finish_splash()
 
 func _finish_splash() -> void:
 	if _finished:
 		return
 	_finished = true
 	splash_finished.emit()
-	get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn")
+	var err := get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn")
+	if err != OK:
+		push_error("SplashScreen: failed to transition to MainMenu (error %d)" % err)
+		_finished = false

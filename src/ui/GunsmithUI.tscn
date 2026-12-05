@@ -12,7 +12,7 @@ grow_vertical = 2
 script = ExtResource("1_gunsmith")
 
 [node name="WeaponList" type="ItemList" parent="."]
-layout_mode = 2
+layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.02
 anchor_right = 0.32
@@ -22,7 +22,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="AttachmentSlots" type="GridContainer" parent="."]
-layout_mode = 2
+layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.35
 anchor_right = 0.65
@@ -33,7 +33,7 @@ grow_vertical = 2
 columns = 2
 
 [node name="StatsLabel" type="Label" parent="."]
-layout_mode = 2
+layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.68
 anchor_right = 0.98
@@ -43,5 +43,4 @@ grow_horizontal = 2
 grow_vertical = 2
 text = "Select a weapon"
 
-[connection signal="item_selected" from="WeaponList" to="."]
-method = "_on_weapon_selected"
+[connection signal="item_selected" from="WeaponList" to="." method="_on_weapon_selected"]
