@@ -32,6 +32,8 @@ func _run_all() -> void:
 	await _test_gameplay_level()
 	await _test_mobile_controls()
 	await _test_combat_damage()
+	await _test_additional_runtime()
+	await _test_time_manager()
 	await process_frame
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
@@ -183,8 +185,13 @@ func _test_gameplay_level() -> void:
 	var left_stick := hud.get_node("LeftStick") as Control
 	var right_stick := hud.get_node("RightStick") as Control
 	var buttons := hud.get_node("ActionButtons") as Control
-	_assert(left_stick.get_global_rect().size == Vector2(220.0, 220.0), "Left touch stick has an on-screen hit area")
-	_assert(right_stick.get_global_rect().size == Vector2(220.0, 220.0), "Right touch stick has an on-screen hit area")
+	var viewport_bounds := Rect2(Vector2.ZERO, hud.get_viewport_rect().size)
+	var left_stick_rect := left_stick.get_global_rect()
+	var right_stick_rect := right_stick.get_global_rect()
+	_assert(left_stick_rect.size == Vector2(220.0, 220.0), "Left touch stick has an on-screen hit area")
+	_assert(right_stick_rect.size == Vector2(220.0, 220.0), "Right touch stick has an on-screen hit area")
+	_assert(viewport_bounds.encloses(left_stick_rect), "Left touch stick stays inside the viewport")
+	_assert(viewport_bounds.encloses(right_stick_rect), "Right touch stick stays inside the viewport")
 	_assert(not right_stick.get_global_rect().intersects(buttons.get_global_rect()), "Action buttons do not cover the aim stick")
 	_assert(hud.get_node_or_null("ActionButtons/JumpButton") != null, "Touch jump control is present")
 	level.queue_free()
@@ -274,7 +281,131 @@ func _test_combat_damage() -> void:
 	enemy.set("hp", initial_hp)
 	combat.perform_melee()
 	_assert(float(enemy.get("hp")) < initial_hp, "Melee damages a nearby enemy")
+	enemy.global_position = player.global_position + Vector2(250.0, 0.0)
+	var prop_scene := load("res://src/physics/DestructibleProp.tscn") as PackedScene
+	var prop := prop_scene.instantiate() as Node2D
+	prop.global_position = player.global_position + Vector2(100.0, 0.0)
+	level.add_child(prop)
+	await physics_frame
+	await physics_frame
+	var prop_hp: float = prop.get("hp")
+	combat.fire_weapon()
+	_assert(float(prop.get("hp")) < prop_hp, "Weapon ray damages Area2D props")
 	level.queue_free()
+	await process_frame
+
+func _test_additional_runtime() -> void:
+	_section("AI, projectiles, and hazards")
+	var faction_scene := load("res://src/ai/FactionAgent.tscn") as PackedScene
+	var agent := faction_scene.instantiate() as CharacterBody2D
+	root.add_child(agent)
+	await process_frame
+	agent.set_process(false)
+	agent.stun(0.05)
+	agent.call("_update_timers", 0.06)
+	agent.call("_update_ai", 0.06)
+	_assert(int(agent.get("state")) != 5, "Faction agent recovers from stun")
+	agent.stagger(0.05)
+	agent.call("_update_timers", 0.06)
+	agent.call("_update_ai", 0.06)
+	_assert(int(agent.get("state")) != 4, "Faction agent recovers from stagger")
+
+	var boss_scene := load("res://src/ai/BossBase.tscn") as PackedScene
+	var boss := boss_scene.instantiate() as CharacterBody2D
+	root.add_child(boss)
+	await process_frame
+	boss.set_process(false)
+	_assert(boss.get_node_or_null("CollisionShape2D") != null, "Boss has a body collider")
+	boss.stun(0.05)
+	boss.call("_update_timers", 0.06)
+	boss.call("_update_state", 0.06)
+	_assert(int(boss.get("_state")) != 3, "Boss recovers from stun")
+
+	var rocket_scene := load("res://src/physics/BossRocket.tscn") as PackedScene
+	var target := faction_scene.instantiate() as CharacterBody2D
+	root.add_child(target)
+	await process_frame
+	target.set_process(false)
+	target.set("hp", 200.0)
+	target.global_position = Vector2(1200.0, 1000.0)
+	var rocket := rocket_scene.instantiate() as Area2D
+	rocket.position = target.global_position
+	root.add_child(rocket)
+	rocket.set("velocity", Vector2.ZERO)
+	for _frame in range(4):
+		await physics_frame
+	_assert(float(target.get("hp")) < 200.0, "Boss rocket collision damages its target")
+
+	var grid_scene := load("res://src/physics/ElementalGrid.tscn") as PackedScene
+	var grid := grid_scene.instantiate() as Area2D
+	grid.monitoring = false
+	root.add_child(grid)
+	await process_frame
+	_assert((grid.collision_mask & 7) == 7, "Elemental pool detects player, enemies, and props")
+	_assert(grid.is_connected("body_entered", Callable(grid, "_on_body_entered")), "Elemental pool handles body entry")
+	_assert(grid.is_connected("area_entered", Callable(grid, "_on_area_entered")), "Elemental pool handles area entry")
+	var prop_scene := load("res://src/physics/DestructibleProp.tscn") as PackedScene
+	var above_prop := prop_scene.instantiate() as Node2D
+	var below_prop := prop_scene.instantiate() as Node2D
+	root.add_child(above_prop)
+	root.add_child(below_prop)
+	above_prop.global_position = Vector2(1500.0, 750.0)
+	below_prop.global_position = Vector2(1500.0, 820.0)
+	grid.global_position = Vector2(1500.0, 800.0)
+	grid.set("element", 2)
+	await process_frame
+	_assert(above_prop.is_in_group("destructible_prop"), "Destructible prop is registered for acid")
+	grid.call("_dissolve_grate_above", above_prop)
+	_assert(above_prop.is_queued_for_deletion(), "Acid dissolves a prop above the pool")
+	_assert(not below_prop.is_queued_for_deletion(), "Acid does not target props below the pool")
+
+	var burn_grid := grid_scene.instantiate() as Area2D
+	var victim_scene := load("res://src/player/Player.tscn") as PackedScene
+	var victim := victim_scene.instantiate() as CharacterBody2D
+	burn_grid.set("element", 0)
+	burn_grid.set("burn_rate", 1.0)
+	root.add_child(burn_grid)
+	root.add_child(victim)
+	burn_grid.global_position = Vector2(1800.0, 800.0)
+	victim.global_position = burn_grid.global_position
+	await physics_frame
+	await physics_frame
+	var victim_hp: float = victim.get("hp")
+	burn_grid.call("ignite")
+	for _frame in range(12):
+		await physics_frame
+	_assert(float(victim.get("hp")) < victim_hp, "Ignited oil continuously damages overlapping bodies")
+
+	agent.queue_free()
+	boss.queue_free()
+	target.queue_free()
+	if is_instance_valid(rocket):
+		rocket.queue_free()
+	grid.queue_free()
+	burn_grid.queue_free()
+	victim.queue_free()
+	below_prop.queue_free()
+	await process_frame
+
+func _test_time_manager() -> void:
+	_section("Global time scale")
+	var manager := Node.new()
+	manager.set_script(load("res://src/autoload/TimeManager.gd"))
+	root.add_child(manager)
+	await process_frame
+	manager.call("trigger_hit_stop", 40)
+	await process_frame
+	_assert(is_equal_approx(Engine.time_scale, 0.0), "Hit-stop freezes global game time")
+	await create_timer(0.12, true, false, true).timeout
+	await process_frame
+	_assert(is_equal_approx(Engine.time_scale, 1.0), "Hit-stop restores normal game time")
+	manager.call("activate_bash_slow_mo", 0.08)
+	await process_frame
+	_assert(is_equal_approx(Engine.time_scale, 0.1), "Bash slow-motion affects global game time")
+	await create_timer(0.15, true, false, true).timeout
+	await process_frame
+	_assert(is_equal_approx(Engine.time_scale, 1.0), "Timed slow-motion restores normal game time")
+	manager.queue_free()
 	await process_frame
 
 func _test_asset_manifest() -> void:

@@ -67,10 +67,13 @@ func _update_timers(delta: float) -> void:
 	_stun_timer = max(0.0, _stun_timer - delta)
 
 func _update_ai(delta: float) -> void:
-	if state == STATE_STAGGER or state == STATE_STUNNED:
+	if state == STATE_STAGGER and _stagger_timer > 0.0 \
+			or state == STATE_STUNNED and _stun_timer > 0.0:
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
+	if state == STATE_STAGGER or state == STATE_STUNNED:
+		_change_state(STATE_PATROL)
 	_detect_targets()
 	if _target != null:
 		_chase_or_attack(delta)

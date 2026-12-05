@@ -88,19 +88,14 @@ func _physics_process(delta: float) -> void:
 		_move_and_slide_local(delta)
 		return
 
-	_handle_time_scale(delta)
+	_tick(delta)
 	_handle_input(delta)
 	_handle_movement(delta)
 	_handle_scarf(delta)
 
 # ---------------------------------------------------------------------------
-# Time scale handling
+# Timers use the scaled physics delta provided by Engine.time_scale.
 # ---------------------------------------------------------------------------
-func _handle_time_scale(delta: float) -> void:
-	var scale: float = TimeManager.get_time_scale() if TimeManager != null else 1.0
-	_tick(delta * scale)
-
-# NOTE: _tick holds the per-frame logic so time-scale scaling works.
 func _tick(delta: float) -> void:
 	_update_timers(delta)
 	_update_i_frames(delta)

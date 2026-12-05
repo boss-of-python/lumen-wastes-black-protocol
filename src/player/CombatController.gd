@@ -183,19 +183,28 @@ func _resolve_weapon_hit(stats: Dictionary) -> void:
 			origin + shot_direction * max_distance,
 			0b111
 		)
+		query.collide_with_areas = true
 		query.exclude = [player.get_rid()]
 		for _hit in range(pierce_count + 1):
 			var result := space.intersect_ray(query)
 			if result.is_empty():
 				break
-			var collider: Object = result.get("collider")
-			if collider != null and collider.has_method("take_damage"):
-				collider.call("take_damage", float(stats.get("damage", 10.0)))
-			else:
+			var collider := result.get("collider") as Node
+			if collider == null:
 				break
+			var target := collider
+			if not target.has_method("take_damage") and target.get_parent() != null \
+					and target.get_parent().has_method("take_damage"):
+				target = target.get_parent()
+			if not target.has_method("take_damage"):
+				break
+			target.call("take_damage", float(stats.get("damage", 10.0)))
 			if _hit >= pierce_count:
 				break
-			query.exclude.append(collider.get_rid())
+			if collider is CollisionObject2D:
+				query.exclude.append((collider as CollisionObject2D).get_rid())
+			if target is CollisionObject2D and target != collider:
+				query.exclude.append((target as CollisionObject2D).get_rid())
 			query.from = result.get("position") + shot_direction
 
 func start_reload() -> String:

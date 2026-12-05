@@ -18,22 +18,28 @@ var _target_scale: float = SCALE_NORMAL
 var _hit_stop_remaining: float = 0.0
 var _slow_mo_remaining: float = 0.0
 var _manual_slow_mo: bool = false
+var _last_process_time_usec: int = 0
 
 signal scale_changed(new_scale: float)
 
 func _ready() -> void:
 	Engine.max_fps = 60
+	_last_process_time_usec = Time.get_ticks_usec()
+	_apply_scale(SCALE_NORMAL)
 
-func _process(delta: float) -> void:
-	# Tick hit-stop first: time freezes completely while active.
+func _process(_delta: float) -> void:
+	var now_usec := Time.get_ticks_usec()
+	var real_delta := float(now_usec - _last_process_time_usec) / 1000000.0
+	_last_process_time_usec = now_usec
+
 	if _hit_stop_remaining > 0.0:
-		_hit_stop_remaining -= delta
-		_apply_scale(0.0)
-		return
+		_hit_stop_remaining = maxf(0.0, _hit_stop_remaining - real_delta)
+		if _hit_stop_remaining > 0.0:
+			_apply_scale(0.0)
+			return
 
-	# Tick slow-mo timer.
 	if _slow_mo_remaining > 0.0:
-		_slow_mo_remaining -= delta
+		_slow_mo_remaining -= real_delta
 		if _slow_mo_remaining <= 0.0:
 			_slow_mo_remaining = 0.0
 			_manual_slow_mo = false
@@ -88,8 +94,10 @@ func is_in_slow_mo() -> bool:
 # ---------------------------------------------------------------------------
 func _apply_scale(scale: float) -> void:
 	if is_equal_approx(_time_scale, scale):
+		Engine.time_scale = scale
 		return
 	_time_scale = scale
+	Engine.time_scale = scale
 	scale_changed.emit(_time_scale)
 
 func get_time_scale() -> float:
@@ -97,3 +105,6 @@ func get_time_scale() -> float:
 
 func apply_scale_override(scale: float) -> void:
 	_apply_scale(clamp(scale, 0.0, SCALE_NORMAL))
+
+func _exit_tree() -> void:
+	Engine.time_scale = SCALE_NORMAL

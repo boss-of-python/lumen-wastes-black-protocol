@@ -144,6 +144,12 @@ func _apply_safe_area() -> void:
 	if safe.size.x > 0 and safe.size.y > 0 and window_size.x > 0 and window_size.y > 0:
 		var scale := viewport / window_size
 		safe_rect = Rect2(Vector2(safe.position) * scale, Vector2(safe.size) * scale)
+	var safe_start: Vector2 = safe_rect.position.clamp(Vector2.ZERO, viewport)
+	var safe_end: Vector2 = safe_rect.end.clamp(Vector2.ZERO, viewport)
+	if safe_end.x <= safe_start.x or safe_end.y <= safe_start.y:
+		safe_start = Vector2.ZERO
+		safe_end = viewport
+	safe_rect = Rect2(safe_start, safe_end - safe_start)
 	# Clamp the top strip so it stays on-screen even when the safe area
 	# is narrower than the strip's 480px width.
 	var top_x: float = clampf(safe_rect.position.x, 0.0, maxf(0.0, viewport.x - 480.0))
