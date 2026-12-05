@@ -24,10 +24,7 @@ func _ready() -> void:
 	add_to_group("destructible_girder")
 
 func _find_chain_joint() -> void:
-	var chain := get_parent() as Node
-	if chain == null:
-		return
-	_chain_joint = chain.get_node_or_null("ChainPin") as PinJoint2D
+	_chain_joint = get_node_or_null("ChainPin") as PinJoint2D
 
 func _on_sever_shot(_body: Node) -> void:
 	sever_chain()

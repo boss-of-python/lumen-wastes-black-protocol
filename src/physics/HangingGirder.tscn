@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://hanginggirder_lumen_001"]
+[gd_scene load_steps=4 format=3 uid="uid://hanginggirder_lumen_001"]
 
 [ext_resource type="Script" path="res://src/physics/HangingGirder.gd" id="1_girder"]
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_girder"]
@@ -6,21 +6,32 @@ size = Vector2(120, 20)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_chain"]
 size = Vector2(4, 80)
 
-[node name="HangingGirder" type="RigidBody2D"]
+[node name="HangingGirderRoot" type="Node2D"]
+
+[node name="CeilingAnchor" type="StaticBody2D" parent="."]
+position = Vector2(0, -120)
+
+[node name="HangingGirder" type="RigidBody2D" parent="."]
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("1_girder")
 sever_node = NodePath("SeverPoint")
 
-[node name="GirderShape" type="CollisionShape2D" parent="."]
+[node name="ChainPin" type="PinJoint2D" parent="HangingGirder"]
+node_a = NodePath("../CeilingAnchor")
+node_b = NodePath(".")
+local_a = Vector2(0, 0)
+local_b = Vector2(0, -10)
+
+[node name="GirderShape" type="CollisionShape2D" parent="HangingGirder"]
 shape = SubResource("RectangleShape2D_girder")
 
-[node name="SeverPoint" type="Area2D" parent="."]
+[node name="SeverPoint" type="Area2D" parent="HangingGirder"]
 collision_layer = 4
-collision_mask = 0
+collision_mask = 8
 position = Vector2(0, -40)
 
-[node name="SeverShape" type="CollisionShape2D" parent="SeverPoint"]
+[node name="SeverShape" type="CollisionShape2D" parent="HangingGirder/SeverPoint"]
 shape = SubResource("RectangleShape2D_chain")
 
-[connection from="SeverPoint" signal="body_entered" to="../HangingGirder" method="_on_sever_shot"]
+[connection from="HangingGirder/SeverPoint" signal="body_entered" to="HangingGirder" method="_on_sever_shot"]

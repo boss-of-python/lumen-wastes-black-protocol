@@ -42,7 +42,8 @@ func _try_grapple() -> void:
 	_anchor = collider
 	_grappling = true
 	grapple_fired.emit(_anchor)
-	AudioDirector.play_sfx("dash")
+	if AudioDirector != null:
+		AudioDirector.play_sfx("dash")
 
 func _pull_to_anchor(delta: float) -> void:
 	var to_anchor := _anchor.global_position - player.global_position
