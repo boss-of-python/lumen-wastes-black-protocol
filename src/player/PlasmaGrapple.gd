@@ -16,6 +16,8 @@ signal grapple_released()
 signal ultra_zip_performed(target: Node)
 
 func _ready() -> void:
+	if player == null:
+		player = get_parent() as CharacterBody2D
 	collision_mask = ANCHOR_LAYER_MASK
 	set_process(true)
 

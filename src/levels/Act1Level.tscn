@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3 uid="uid://act1level_lumen_001"]
+[gd_scene load_steps=7 format=3 uid="uid://act1level_lumen_001"]
 
 [ext_resource type="PackedScene" path="res://src/player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://src/ui/MobileHUD.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://src/ai/FactionAgent.tscn" id="3_enemy"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(8000, 64)
@@ -22,6 +23,10 @@ zoom = Vector2(1, 1)
 position = Vector2(3600, 0)
 collision_layer = 1
 collision_mask = 0
+
+[node name="Surface" type="Polygon2D" parent="World/Ground"]
+polygon = PackedVector2Array(-4000, -32, 4000, -32, 4000, 32, -4000, 32)
+color = Color(0.12, 0.16, 0.19, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/Ground"]
 shape = SubResource("RectangleShape2D_ground")
@@ -44,6 +49,9 @@ shape = SubResource("RectangleShape2D_wall_r")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(200, -120)
+
+[node name="Mutant" parent="World" instance=ExtResource("3_enemy")]
+position = Vector2(500, -52)
 
 [node name="MobileHUD" parent="." instance=ExtResource("2_hud")]
 anchors_preset = 15

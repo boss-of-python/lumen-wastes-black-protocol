@@ -18,6 +18,13 @@ move_speed = 95.0
 centered = true
 offset = Vector2(0, 0)
 
+[node name="Body" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-14, -24, 14, -24, 18, 12, 9, 24, -9, 24, -18, 12)
+color = Color(0.86, 0.28, 0.34, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CapsuleShape2D_faction")
+
 [node name="Hitbox" type="Area2D" parent="."]
 collision_layer = 2
 collision_mask = 0

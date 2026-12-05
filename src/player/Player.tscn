@@ -16,6 +16,13 @@ script = ExtResource("1_player")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 
+[node name="Body" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-12, -20, 12, -20, 16, 8, 8, 20, -8, 20, -16, 8)
+color = Color(0.28, 0.82, 0.9, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CapsuleShape2D_player")
+
 [node name="Hitbox" type="Area2D" parent="."]
 collision_layer = 1
 collision_mask = 0
@@ -36,14 +43,11 @@ collision_mask = 4294967294
 
 [node name="CombatController" type="Node" parent="."]
 script = ExtResource("2_combat")
-player = NodePath("..")
 
 [node name="KineticBash" type="Node2D" parent="."]
 script = ExtResource("3_bash")
-player = NodePath("..")
 
 [node name="PlasmaGrapple" type="RayCast2D" parent="."]
 script = ExtResource("4_grapple")
-player = NodePath("..")
 collision_mask = 32
 enabled = true

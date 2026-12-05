@@ -29,6 +29,9 @@ func _run_all() -> void:
 	_test_biomes_data()
 	_test_physics_constants()
 	_test_asset_manifest()
+	await _test_gameplay_level()
+	await _test_mobile_controls()
+	await _test_combat_damage()
 	await process_frame
 	print("RESULTS: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed else 0)
@@ -157,6 +160,123 @@ func _test_physics_constants() -> void:
 	_assert(ProjectSettings.get_setting("physics/2d/default_gravity") == 1180.0, "Gravity setting")
 	_assert(ProjectSettings.get_setting("display/window/stretch/mode") == "canvas_items", "Canvas item stretch")
 	_assert(load("res://src/player/Player.gd") != null, "Player script loads")
+
+func _test_gameplay_level() -> void:
+	_section("Gameplay scene physics")
+	var packed := load("res://src/levels/Act1Level.tscn") as PackedScene
+	_assert(packed != null, "Act 1 scene loads")
+	if packed == null: return
+	var level := packed.instantiate()
+	root.add_child(level)
+	await process_frame
+	var player := level.get_node("Player") as CharacterBody2D
+	_assert(player.get_node_or_null("CollisionShape2D") != null, "Player has a body collider")
+	_assert(level.get_node_or_null("World/Mutant/CollisionShape2D") != null, "Enemy has a body collider")
+	_assert(player.get_node("CombatController").get("player") == player, "Combat controller is linked to player")
+	_assert(player.get_node("KineticBash").get("player") == player, "Kinetic bash is linked to player")
+	_assert(player.get_node("PlasmaGrapple").get("player") == player, "Grapple is linked to player")
+	for _frame in range(120):
+		await physics_frame
+	_assert(player.is_on_floor(), "Player lands on the Act 1 ground")
+	_assert(player.global_position.y > -100.0 and player.global_position.y < 0.0, "Player remains on the ground")
+	var hud := level.get_node("MobileHUD") as Control
+	var left_stick := hud.get_node("LeftStick") as Control
+	var right_stick := hud.get_node("RightStick") as Control
+	var buttons := hud.get_node("ActionButtons") as Control
+	_assert(left_stick.get_global_rect().size == Vector2(220.0, 220.0), "Left touch stick has an on-screen hit area")
+	_assert(right_stick.get_global_rect().size == Vector2(220.0, 220.0), "Right touch stick has an on-screen hit area")
+	_assert(not right_stick.get_global_rect().intersects(buttons.get_global_rect()), "Action buttons do not cover the aim stick")
+	_assert(hud.get_node_or_null("ActionButtons/JumpButton") != null, "Touch jump control is present")
+	level.queue_free()
+	await process_frame
+
+func _test_mobile_controls() -> void:
+	_section("Mobile control input")
+	var packed := load("res://src/levels/Act1Level.tscn") as PackedScene
+	if packed == null: return
+	var level := packed.instantiate()
+	root.add_child(level)
+	await process_frame
+	var player := level.get_node("Player") as CharacterBody2D
+	var hud := level.get_node("MobileHUD") as Control
+	for _frame in range(120):
+		await physics_frame
+	var start_x: float = player.global_position.x
+	var left_stick := hud.get_node("LeftStick") as Control
+	var move_origin: Vector2 = left_stick.get_global_rect().get_center()
+	var move_press := InputEventScreenTouch.new()
+	move_press.index = 0
+	move_press.position = move_origin
+	move_press.pressed = true
+	hud.call("_input", move_press)
+	var move_drag := InputEventScreenDrag.new()
+	move_drag.index = 0
+	move_drag.position = move_origin + Vector2(48.0, 0.0)
+	hud.call("_input", move_drag)
+	for _frame in range(24):
+		await physics_frame
+	var move_release := InputEventScreenTouch.new()
+	move_release.index = 0
+	move_release.position = move_drag.position
+	move_release.pressed = false
+	hud.call("_input", move_release)
+	_assert(player.global_position.x > start_x + 20.0, "Touch stick moves player")
+	var right_stick := hud.get_node("RightStick") as Control
+	var aim_origin: Vector2 = right_stick.get_global_rect().get_center()
+	var aim_press := InputEventScreenTouch.new()
+	aim_press.index = 1
+	aim_press.position = aim_origin
+	aim_press.pressed = true
+	hud.call("_input", aim_press)
+	var aim_drag := InputEventScreenDrag.new()
+	aim_drag.index = 1
+	aim_drag.position = aim_origin + Vector2(0.0, -48.0)
+	hud.call("_input", aim_drag)
+	await physics_frame
+	var aim_direction: Vector2 = player.call("get_aim_direction")
+	_assert(aim_direction.y < 0.0, "Right touch stick aims")
+	var aim_release := InputEventScreenTouch.new()
+	aim_release.index = 1
+	aim_release.position = aim_drag.position
+	aim_release.pressed = false
+	hud.call("_input", aim_release)
+	var start_y: float = player.global_position.y
+	var jump_button := hud.get_node("ActionButtons/JumpButton") as Button
+	jump_button.emit_signal("button_down")
+	await physics_frame
+	await physics_frame
+	jump_button.emit_signal("button_up")
+	_assert(player.global_position.y < start_y, "Touch jump button launches player")
+	level.queue_free()
+	await process_frame
+
+func _test_combat_damage() -> void:
+	_section("Combat applies damage")
+	var packed := load("res://src/levels/Act1Level.tscn") as PackedScene
+	if packed == null: return
+	var level := packed.instantiate()
+	root.add_child(level)
+	await process_frame
+	var player := level.get_node("Player") as CharacterBody2D
+	var enemy := level.get_node("World/Mutant") as Node2D
+	enemy.set_process(false)
+	enemy.global_position = player.global_position + Vector2(100.0, 0.0)
+	await physics_frame
+	await physics_frame
+	var combat := player.get_node("CombatController") as CombatController
+	var initial_hp: float = enemy.get("hp")
+	var shot: Dictionary = combat.fire_weapon()
+	_assert(not shot.is_empty(), "Weapon fires with loaded ammo")
+	_assert(float(enemy.get("hp")) < initial_hp, "Weapon ray damages an enemy")
+	enemy.global_position = player.global_position + Vector2(60.0, 0.0)
+	await physics_frame
+	await physics_frame
+	enemy.set("hp", initial_hp)
+	combat.perform_melee()
+	_assert(float(enemy.get("hp")) < initial_hp, "Melee damages a nearby enemy")
+	level.queue_free()
+	await process_frame
+
 func _test_asset_manifest() -> void:
 	var data := _load_json(MANIFEST_PATH)
 	_assert(data.get("assets", []).size() > 0, "Asset manifest nonempty")

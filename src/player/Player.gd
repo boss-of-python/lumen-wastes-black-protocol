@@ -49,6 +49,8 @@ var _was_on_wall: bool = false
 var _scarf_pos := Vector2.ZERO
 var _scarf_vel := Vector2.ZERO
 var _velocity_locked: bool = false
+var _mobile_move_vector := Vector2.ZERO
+var _mobile_aim_vector := Vector2.ZERO
 
 signal air_jump_reset()
 signal dash_executed()
@@ -56,12 +58,28 @@ signal dash_executed()
 func _ready() -> void:
 	add_to_group("player")
 	set_physics_process(true)
+	call_deferred("_connect_mobile_hud")
 	if _wall_ray == null:
 		_wall_ray = RayCast2D.new()
 		_wall_ray.name = "WallRay"
 		_wall_ray.enabled = true
 		_wall_ray.collision_mask = ~PHYSICS_LAYER_PLAYER
 		add_child(_wall_ray)
+
+func _connect_mobile_hud() -> void:
+	var hud := get_tree().get_first_node_in_group("mobile_hud")
+	if hud == null:
+		return
+	if hud.has_signal("move_vector_changed"):
+		hud.connect("move_vector_changed", _on_mobile_move_changed)
+	if hud.has_signal("aim_vector_changed"):
+		hud.connect("aim_vector_changed", _on_mobile_aim_changed)
+
+func _on_mobile_move_changed(value: Vector2) -> void:
+	_mobile_move_vector = value
+
+func _on_mobile_aim_changed(value: Vector2) -> void:
+	_mobile_aim_vector = value
 
 func _physics_process(delta: float) -> void:
 	if TimeManager == null:
@@ -187,7 +205,16 @@ func _get_input_x() -> float:
 		x -= 1.0
 	if Input.is_action_pressed("move_right"):
 		x += 1.0
+	if _mobile_move_vector.x > 0.2:
+		x = maxf(x, 1.0)
+	elif _mobile_move_vector.x < -0.2:
+		x = minf(x, -1.0)
 	return x
+
+func get_aim_direction() -> Vector2:
+	if _mobile_aim_vector.length() > 0.05:
+		return _mobile_aim_vector.normalized()
+	return Vector2(_facing, 0.0)
 
 func _max_air_jumps() -> int:
 	return DOUBLE_JUMP_COUNT_TRIPLE if triple_jump_unlocked else DOUBLE_JUMP_COUNT

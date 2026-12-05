@@ -18,6 +18,8 @@ signal bash_performed(target: Node)
 signal bash_failed()
 
 func _ready() -> void:
+	if player == null:
+		player = get_parent() as CharacterBody2D
 	set_process(true)
 
 func _process(delta: float) -> void:
