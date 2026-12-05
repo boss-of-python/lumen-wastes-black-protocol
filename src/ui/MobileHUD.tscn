@@ -27,7 +27,7 @@ mouse_filter = 2
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.60
-anchor_right = 1.0
+anchor_right = 0.80
 anchor_top = 0.55
 anchor_bottom = 1.0
 grow_horizontal = 2
@@ -44,6 +44,65 @@ anchor_bottom = 0.55
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="ActionButtons" type="GridContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_left = 0.80
+anchor_top = 0.54
+anchor_right = 0.99
+anchor_bottom = 0.99
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="JumpButton" type="Button" parent="ActionButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 88)
+focus_mode = 0
+text = "JUMP"
+
+[node name="DashButton" type="Button" parent="ActionButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 88)
+focus_mode = 0
+text = "DASH"
+
+[node name="FireButton" type="Button" parent="ActionButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 88)
+focus_mode = 0
+text = "FIRE"
+
+[node name="MeleeButton" type="Button" parent="ActionButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 88)
+focus_mode = 0
+text = "MELEE"
+
+[node name="BashButton" type="Button" parent="ActionButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 88)
+focus_mode = 0
+text = "BASH"
+
+[node name="GrappleButton" type="Button" parent="ActionButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 88)
+focus_mode = 0
+text = "HOOK"
+
+[node name="ReloadButton" type="Button" parent="ActionButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 88)
+focus_mode = 0
+text = "RELOAD"
+
+[node name="SwapButton" type="Button" parent="ActionButtons"]
+layout_mode = 2
+custom_minimum_size = Vector2(112, 88)
+focus_mode = 0
+text = "SWAP"
 
 [node name="TopStrip" type="Control" parent="."]
 layout_mode = 1

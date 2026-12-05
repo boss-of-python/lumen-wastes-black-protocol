@@ -68,9 +68,11 @@ func _update_timers(delta: float) -> void:
 
 func _update_state(delta: float) -> void:
 	if _state == PHASE_STATE_STUNNED:
-		velocity = Vector2.ZERO
-		move_and_slide()
-		return
+		if _stun_timer > 0.0:
+			velocity = Vector2.ZERO
+			move_and_slide()
+			return
+		_change_state(PHASE_STATE_IDLE)
 	if _state == PHASE_STATE_TELEGRAPH:
 		if _telegraph_timer <= 0.0:
 			_execute_attack()

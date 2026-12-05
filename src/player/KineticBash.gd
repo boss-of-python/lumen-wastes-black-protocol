@@ -18,6 +18,8 @@ signal bash_performed(target: Node)
 signal bash_failed()
 
 func _ready() -> void:
+	if player == null:
+		player = get_parent() as CharacterBody2D
 	set_process(true)
 
 func _process(delta: float) -> void:
@@ -78,7 +80,7 @@ func _execute_bash(target: Node) -> void:
 		target.call("take_damage", BASH_DAMAGE)
 
 	# Boss rockets are flung at 1.45x speed and deal bash damage on impact.
-	if target.has_group("boss_rocket") and target.has_method("set_velocity"):
+	if target.is_in_group("boss_rocket") and target.has_method("set_velocity"):
 		var rocket_speed: float = target.get("speed") if target.has_method("get") else 600.0
 		target.call("set_velocity", -dir * rocket_speed * ROCKET_SPEED_MULTIPLIER)
 		target.set("bash_damage", BASH_DAMAGE)

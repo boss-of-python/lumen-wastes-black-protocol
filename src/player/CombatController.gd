@@ -15,6 +15,7 @@ const SPELL_DURATIONS := {"stasis": 3.2, "mirage": 4.0, "swarm": 6.5, "aegis": 1
 const FINISHER_HEAL := 20.0
 const FINISHER_STAGGER_HP_THRESHOLD := 0.25
 const TRANSFORMATIONS: Array[String] = ["stone_colossus", "scorch_wolf_exo", "thunder_loong", "frost_wraith", "blight_stalker", "cinder_seraph"]
+const MELEE_RANGE: float = 88.0
 
 @export var player: CharacterBody2D = null
 
@@ -43,6 +44,8 @@ signal spell_cast(spell_name: String)
 signal transformation_activated(name: String)
 
 func _ready() -> void:
+	if player == null:
+		player = get_parent() as CharacterBody2D
 	add_to_group("combat_controller")
 	_load_weapons()
 
@@ -155,8 +158,54 @@ func fire_weapon() -> Dictionary:
 		return {}
 	_ammo[_current_weapon] = remaining - 1
 	_fire_cooldown = float(stats.get("fire_rate", 0.15))
+	_resolve_weapon_hit(stats)
 	weapon_fired.emit(_current_weapon)
 	return {"weapon_id": _current_weapon, "damage": stats.get("damage", 10.0), "spread": stats.get("spread", 0.05), "bullet_speed": stats.get("bullet_speed", 800.0), "pierce": stats.get("pierce", 0), "pellets": stats.get("pellets", 1), "status": stats.get("status", ""), "crit_chance": stats.get("crit_chance", 0.0)}
+
+func _resolve_weapon_hit(stats: Dictionary) -> void:
+	if player == null or not player.is_inside_tree():
+		return
+	var direction := Vector2.RIGHT
+	if player.has_method("get_aim_direction"):
+		direction = player.call("get_aim_direction").normalized()
+	var origin: Vector2 = player.global_position + direction * 18.0
+	var bullet_speed := float(stats.get("bullet_speed", 800.0))
+	var max_distance := float(stats.get("range", bullet_speed * 1.5))
+	var spread := float(stats.get("spread", 0.05))
+	var pellet_count := maxi(1, int(stats.get("pellets", 1)))
+	var pierce_count := maxi(0, int(stats.get("pierce", 0)))
+	var space := player.get_world_2d().direct_space_state
+	for _pellet in range(pellet_count):
+		var angle := direction.angle() + randf_range(-spread, spread)
+		var shot_direction := Vector2.RIGHT.rotated(angle)
+		var query := PhysicsRayQueryParameters2D.create(
+			origin,
+			origin + shot_direction * max_distance,
+			0b111
+		)
+		query.collide_with_areas = true
+		query.exclude = [player.get_rid()]
+		for _hit in range(pierce_count + 1):
+			var result := space.intersect_ray(query)
+			if result.is_empty():
+				break
+			var collider := result.get("collider") as Node
+			if collider == null:
+				break
+			var target := collider
+			if not target.has_method("take_damage") and target.get_parent() != null \
+					and target.get_parent().has_method("take_damage"):
+				target = target.get_parent()
+			if not target.has_method("take_damage"):
+				break
+			target.call("take_damage", float(stats.get("damage", 10.0)))
+			if _hit >= pierce_count:
+				break
+			if collider is CollisionObject2D:
+				query.exclude.append((collider as CollisionObject2D).get_rid())
+			if target is CollisionObject2D and target != collider:
+				query.exclude.append((target as CollisionObject2D).get_rid())
+			query.from = result.get("position") + shot_direction
 
 func start_reload() -> String:
 	if _reloading:
@@ -198,7 +247,23 @@ func perform_melee() -> Dictionary:
 	var result := {"stance": _stance, "damage": STANCE_DAMAGE.get(_stance, 30.0), "knockback": 180.0}
 	if _stance == STANCE_PILLAR and player != null and player.is_on_floor(): result["vault_vy"] = -340.0
 	elif _stance == STANCE_THRUST: result["perfect_dodge_window"] = 0.25
+	_damage_nearby_enemies(float(result["damage"]))
 	return result
+
+func _damage_nearby_enemies(damage: float) -> void:
+	if player == null or not player.is_inside_tree():
+		return
+	var direction := Vector2.RIGHT
+	if player.has_method("get_aim_direction"):
+		direction = player.call("get_aim_direction").normalized()
+	for target in get_tree().get_nodes_in_group("enemy"):
+		if target == player or not target is Node2D or not target.has_method("take_damage"):
+			continue
+		var offset: Vector2 = (target as Node2D).global_position - player.global_position
+		if offset.length() <= MELEE_RANGE and direction.dot(offset.normalized()) >= cos(deg_to_rad(70.0)):
+			target.call("take_damage", damage)
+			if player.has_method("reset_air_ability"):
+				player.call("reset_air_ability")
 
 func can_finisher(target_hp_fraction: float) -> bool:
 	return target_hp_fraction <= FINISHER_STAGGER_HP_THRESHOLD

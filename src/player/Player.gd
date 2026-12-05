@@ -68,7 +68,7 @@ var _mobile_aim_vector := Vector2.ZERO
 
 signal air_jump_reset()
 signal dash_executed()
-signal interact_triggered()
+signal interact_triggered(target: Node2D)
 signal medkit_used()
 
 func _ready() -> void:
@@ -84,10 +84,6 @@ func _ready() -> void:
 		_wall_ray.collision_mask = ~PHYSICS_LAYER_PLAYER
 		add_child(_wall_ray)
 
-# Bridge the mobile touch-stick HUD to this player. MobileHUD is a sibling
-# node under the level scene; locate it via its group, falling back to a
-# recursive search from the tree root. Its move/aim vectors feed movement
-# and aiming so touch controls are fully usable.
 func _connect_mobile_hud() -> void:
 	var tree := get_tree()
 	if tree == null:
@@ -96,7 +92,8 @@ func _connect_mobile_hud() -> void:
 	if hud == null or not hud.has_signal("move_vector_changed"):
 		return
 	hud.move_vector_changed.connect(_on_mobile_move_changed)
-	hud.aim_vector_changed.connect(_on_mobile_aim_changed)
+	if hud.has_signal("aim_vector_changed"):
+		hud.aim_vector_changed.connect(_on_mobile_aim_changed)
 	if hud.has_signal("jump_requested"):
 		hud.jump_requested.connect(_on_mobile_jump_requested)
 
@@ -116,19 +113,14 @@ func _physics_process(delta: float) -> void:
 		_move_and_slide_local(delta)
 		return
 
-	_handle_time_scale(delta)
+	_tick(delta)
 	_handle_input(delta)
 	_handle_movement(delta)
 	_handle_scarf(delta)
 
 # ---------------------------------------------------------------------------
-# Time scale handling
+# Timers use the scaled physics delta provided by Engine.time_scale.
 # ---------------------------------------------------------------------------
-func _handle_time_scale(delta: float) -> void:
-	var scale: float = TimeManager.get_time_scale() if TimeManager != null else 1.0
-	_tick(delta * scale)
-
-# NOTE: _tick holds the per-frame logic so time-scale scaling works.
 func _tick(delta: float) -> void:
 	_update_timers(delta)
 	_update_i_frames(delta)
@@ -273,6 +265,13 @@ func _get_input_x() -> float:
 		x = -1.0 if x >= 0.0 else x
 	return x
 
+func get_aim_direction() -> Vector2:
+	if _aim_vector.length() > 0.05:
+		return _aim_vector.normalized()
+	if _mobile_aim_vector.length() > 0.05:
+		return _mobile_aim_vector.normalized()
+	return Vector2(_facing, 0.0)
+
 func _max_air_jumps() -> int:
 	return DOUBLE_JUMP_COUNT_TRIPLE if triple_jump_unlocked else DOUBLE_JUMP_COUNT
 
@@ -394,13 +393,16 @@ func _try_interact() -> void:
 	var targets := _find_interactables()
 	if targets.is_empty():
 		return
-	var best: Node = null
+	var best: Node2D = null
 	var best_dist := INTERACT_RANGE
 	for node in targets:
-		var d := global_position.distance_to(node.global_position)
+		var target := node as Node2D
+		if target == null:
+			continue
+		var d := global_position.distance_to(target.global_position)
 		if d < best_dist:
 			best_dist = d
-			best = node
+			best = target
 	if best != null:
 		if _skeleton != null and _aim_vector.length() > 0.0:
 			aim_towards(global_position + _aim_vector * AIM_DISTANCE)

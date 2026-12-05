@@ -49,14 +49,15 @@ tests/
 
 ## Build the Android APK (GitHub Actions)
 
-The workflow `.github/workflows/build-android-apk.yml` runs on every push and PR:
+The workflow `.github/workflows/build-android-apk.yml` runs on pushes to `main`
+or `master`, all pull requests, version tags, or manual dispatch:
 
 1. Installs Godot 4.3 headless, OpenJDK 17, and the Android SDK command-line tools.
 2. Runs `python3 tools/asset_gen/generate_pbr_assets.py` to generate all 4-map PBR textures.
 3. Runs `godot --headless --script res://tests/test_runner.gd` to verify all 30
    endings, Gunsmith math, physics, and zero-network-permission compliance.
 4. Exports `build/LumenWastes-BlackProtocol-Offline.apk` via
-   `godot --headless --export-debug "Android"`.
+   `godot --headless --export-debug "Android (100% Offline APK)"`.
 5. Uploads the APK as a downloadable GitHub Actions artifact (and to the release
    on tag pushes) so it can be installed directly onto an Android phone.
 
@@ -71,7 +72,7 @@ python3 tools/asset_gen/generate_pbr_assets.py
 python3 tools/validate_gdscript.py
 
 # 3. Open in Godot 4.3+ editor and run, or export:
-godot --headless --export-debug "Android" build/LumenWastes-BlackProtocol-Offline.apk
+godot --headless --export-debug "Android (100% Offline APK)" build/LumenWastes-BlackProtocol-Offline.apk
 ```
 
 ## Verification

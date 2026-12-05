@@ -6,7 +6,7 @@ size = Vector2(80, 40)
 
 [node name="ElementalGrid" type="Area2D"]
 collision_layer = 4
-collision_mask = 0
+collision_mask = 7
 script = ExtResource("1_grid")
 element = 0
 burn_rate = 0.5

@@ -28,20 +28,22 @@ signal grate_dissolved(grate: Node)
 
 func _ready() -> void:
 	add_to_group("elemental_hazard")
+	body_entered.connect(_on_body_entered)
+	area_entered.connect(_on_area_entered)
 
 func _on_body_entered(body: Node) -> void:
 	# Water + EMP interaction: any EMP source electrifies the pool.
-	if element == Element.WATER and body.has_group("emp_source"):
+	if element == Element.WATER and body.is_in_group("emp_source"):
 		_chain_stun(body)
-	# Oil is harmless until ignited; burning oil damages anything inside.
-	if element == Element.OIL:
-		if not _ignited:
-			return
-		if body.has_method("take_damage"):
-			body.call("take_damage", BURN_DAMAGE * burn_rate)
 	# Acid dissolves destructible props above the pool.
 	if element == Element.ACID:
 		_dissolve_grate_above(body)
+
+func _on_area_entered(area: Area2D) -> void:
+	if element == Element.WATER and area.is_in_group("emp_source"):
+		_chain_stun(area)
+	elif element == Element.ACID:
+		_dissolve_grate_above(area)
 
 func ignite() -> void:
 	if element != Element.OIL or _ignited:
@@ -59,6 +61,12 @@ func extinguish() -> void:
 func _process(delta: float) -> void:
 	if _ignited:
 		_burn_timer -= delta
+		for body in get_overlapping_bodies():
+			if body.has_method("take_damage"):
+				body.call("take_damage", BURN_DAMAGE * burn_rate * delta)
+		for area in get_overlapping_areas():
+			if area.has_method("take_damage"):
+				area.call("take_damage", BURN_DAMAGE * burn_rate * delta)
 		if _burn_timer <= 0.0:
 			extinguish()
 	if _dissolve_cooldown > 0.0:
@@ -87,7 +95,8 @@ func _dissolve_grate_above(_body: Node) -> void:
 	for node in tree.get_nodes_in_group("destructible_prop"):
 		if not node.is_inside_tree():
 			continue
-		if node.global_position.y >= global_position.y - 80.0 \
+		if node.global_position.y <= global_position.y \
+				and node.global_position.y >= global_position.y - 80.0 \
 				and abs(node.global_position.x - global_position.x) <= 40.0:
 			if node.has_method("take_damage"):
 				node.call("take_damage", ACID_DISSOLVE_DAMAGE)

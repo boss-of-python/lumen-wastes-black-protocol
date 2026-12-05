@@ -23,6 +23,7 @@ signal destroyed()
 signal barrel_exploded(origin: Node)
 
 func _ready() -> void:
+	add_to_group("destructible_prop")
 	if prop_kind == PropKind.BARREL:
 		add_to_group("bashable_barrel")
 	if prop_kind == PropKind.DYNAMITE:

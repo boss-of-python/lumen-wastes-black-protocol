@@ -187,7 +187,6 @@ func _synthesize_sfx(sfx_type: String) -> AudioStreamWAV:
 	stream.data = buf
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = sr
-	stream.loop = false
 	return stream
 
 func play_radio_chatter() -> void:

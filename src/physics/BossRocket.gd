@@ -10,6 +10,7 @@ var velocity: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("boss_rocket")
+	body_entered.connect(_on_body_entered)
 
 func _process(delta: float) -> void:
 	global_position += velocity * delta
@@ -20,7 +21,7 @@ func set_velocity(new_velocity: Vector2) -> void:
 func _on_body_entered(body: Node) -> void:
 	if not is_instance_valid(body):
 		return
-	if body.has_group("player") or body.has_group("enemy"):
+	if body.is_in_group("player") or body.is_in_group("enemy"):
 		if body.has_method("take_damage"):
 			body.call("take_damage", bash_damage)
 	if AudioDirector != null:
