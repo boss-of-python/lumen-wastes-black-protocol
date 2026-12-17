@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://cinematicvista_lumen_001"]
+
+[ext_resource type="Script" path="res://src/levels/CinematicVista.gd" id="1_vista"]
+
+[node name="CinematicVista" type="Node2D"]
+script = ExtResource("1_vista")

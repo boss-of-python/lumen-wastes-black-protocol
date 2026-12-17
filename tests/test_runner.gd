@@ -9,6 +9,7 @@ const ARMOR_PATH := "res://data/armor.json"
 const ENEMY_PATH := "res://data/enemies.json"
 const BIOME_PATH := "res://data/biomes.json"
 const MANIFEST_PATH := "res://assets/manifest.json"
+const ROCK_MODEL_PATH := "res://assets/models/moon_rock_01/moon_rock_01_1k.gltf"
 var _passed := 0
 var _failed := 0
 var _failures: Array[String] = []
@@ -29,6 +30,7 @@ func _run_all() -> void:
 	_test_biomes_data()
 	_test_physics_constants()
 	_test_asset_manifest()
+	await _test_cinematic_vista()
 	await _test_gameplay_level()
 	await _test_mobile_controls()
 	await _test_combat_damage()
@@ -430,6 +432,52 @@ func _test_time_manager() -> void:
 func _test_asset_manifest() -> void:
 	var data := _load_json(MANIFEST_PATH)
 	_assert(data.get("assets", []).size() > 0, "Asset manifest nonempty")
+
+func _test_cinematic_vista() -> void:
+	_section("Cinematic 2.5D vista")
+	var model := load(ROCK_MODEL_PATH) as PackedScene
+	_assert(model != null, "Bundled CC0 3D moon-rock model imports")
+	var manifest := _load_json(MANIFEST_PATH)
+	var model_records: Array = manifest.get("models", [])
+	_assert(model_records.size() == 1, "Bundled 3D model is listed in the offline asset manifest")
+	if not model_records.is_empty():
+		_assert(model_records[0].get("license", "") == "CC0-1.0", "Bundled model has a permissive license")
+		_assert(model_records[0].get("path", "") == ROCK_MODEL_PATH, "Manifest points to the bundled local model")
+	var vista_scene := load("res://src/levels/CinematicVista.tscn") as PackedScene
+	_assert(vista_scene != null, "Cinematic vista scene loads")
+	var menu_scene := load("res://src/ui/MainMenu.tscn") as PackedScene
+	_assert(menu_scene != null, "Cinematic main menu scene loads")
+	if menu_scene != null:
+		var menu_state := menu_scene.get_state()
+		var menu_nodes: Array[String] = []
+		for index in range(menu_state.get_node_count()):
+			menu_nodes.append(str(menu_state.get_node_name(index)))
+		_assert(menu_nodes.has("CinematicVista"), "Main menu includes the local 3D vista")
+		_assert(menu_nodes.has("TitleLabel") and menu_nodes.has("SubtitleLabel"), "Main menu includes cinematic title text")
+	if vista_scene == null:
+		return
+	var vista := vista_scene.instantiate()
+	root.add_child(vista)
+	await process_frame
+	var viewport := vista.get_node_or_null("CinematicViewport") as SubViewport
+	var backdrop := vista.get_node_or_null("Backdrop") as Sprite2D
+	_assert(viewport != null, "Cinematic vista renders through a local SubViewport")
+	if viewport != null:
+		_assert(viewport.render_target_update_mode == SubViewport.UPDATE_ONCE, "Static 3D vista renders only once for mobile performance")
+	_assert(backdrop != null and backdrop.texture != null, "3D vista is displayed as a 2D background")
+	if viewport != null:
+		var world := viewport.get_node_or_null("VistaWorld") as Node3D
+		_assert(world != null, "Vista world uses a separate 3D scene")
+		var visible_lods := 0
+		var rock_meshes := world.find_children("*", "MeshInstance3D", true, false) if world != null else []
+		for node in rock_meshes:
+			if node.name.begins_with("moon_rock_01_LOD") and node.visible:
+				visible_lods += 1
+				_assert(node.name.ends_with("LOD3"), "Rock instances use the mobile-friendly low-detail LOD")
+				_assert(node.mesh != null, "Active rock LOD has imported mesh geometry")
+		_assert(visible_lods == 5, "Five bundled 3D rocks build the layered landscape")
+	vista.queue_free()
+	await process_frame
 
 func _load_json(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)

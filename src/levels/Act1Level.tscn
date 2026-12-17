@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3 uid="uid://act1level_lumen_001"]
+[gd_scene load_steps=8 format=3 uid="uid://act1level_lumen_001"]
 
 [ext_resource type="PackedScene" path="res://src/player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://src/ui/MobileHUD.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://src/ai/FactionAgent.tscn" id="3_enemy"]
+[ext_resource type="PackedScene" path="res://src/levels/CinematicVista.tscn" id="4_vista"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(8000, 64)
@@ -12,6 +13,8 @@ size = Vector2(64, 4000)
 size = Vector2(64, 4000)
 
 [node name="Act1Level" type="Node2D"]
+
+[node name="CinematicVista" parent="." instance=ExtResource("4_vista")]
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(960, 420)

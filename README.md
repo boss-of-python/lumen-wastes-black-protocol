@@ -34,6 +34,7 @@ tools/
 assets/
   manifest.json                    # Hot-swappable asset manifest
   pbr/                             # Generated _albedo/_normal/_specular/_emission maps
+  models/                          # Bundled, licensed 3D assets
   portraits/, audio/               # Generated portraits & stem placeholders
 shaders/                           # 7 GLSL shaders (PBR, god-rays, NVG, stasis, wipes...)
 data/                              # weapons, shards, armor, enemies, endings, biomes
@@ -74,6 +75,16 @@ python3 tools/validate_gdscript.py
 # 3. Open in Godot 4.3+ editor and run, or export:
 godot --headless --export-debug "Android (100% Offline APK)" build/LumenWastes-BlackProtocol-Offline.apk
 ```
+
+## Cinematic 2.5D presentation
+
+The title menu and Act 1 now use a locally rendered 3D vista inside the 2D
+game: an original orbital frontier, warm horizon lighting, a ringed world, and
+layered lunar rock silhouettes. The Moon Rock 01 glTF and 1K textures are
+bundled from Poly Haven under CC0; see `assets/models/ATTRIBUTION.md`. All
+visuals are included in the Android build and render offline. The project keeps
+its original characters, setting, and gameplay rather than reproducing
+another game's protected world or assets.
 
 ## Verification
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.0.0",
   "project": "LUMEN WASTES: BLACK PROTOCOL",
-  "description": "Hot-swappable manifest for all sprites, PBR maps, portraits & audio. Validated offline by res://tests/test_runner.gd.",
+  "description": "Hot-swappable manifest for sprites, PBR maps, portraits, models & audio. Validated offline by res://tests/test_runner.gd.",
   "offline_lock": {
     "network_permissions": [],
     "note": "INTERNET and ACCESS_NETWORK_STATE must never appear in export_presets.cfg."
@@ -44,6 +44,14 @@
     { "name": "prop_acid_pool", "kind": "prop", "theme": "acid_green", "size": 128 },
     { "name": "prop_armored_atv", "kind": "prop", "theme": "oxidized_steel", "size": 256 },
     { "name": "prop_grapple_anchor", "kind": "prop", "theme": "stone_gold", "size": 64 }
+  ],
+  "models": [
+    {
+      "name": "moon_rock_01",
+      "path": "res://assets/models/moon_rock_01/moon_rock_01_1k.gltf",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/moon_rock_01"
+    }
   ],
   "portraits": [
     { "name": "kael_vance", "character": "Kael Vance (WRAITH-06)", "size": 256 },

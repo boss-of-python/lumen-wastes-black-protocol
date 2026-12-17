@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://menu_lumen_001"]
+[gd_scene load_steps=3 format=3 uid="uid://menu_lumen_001"]
 
 [ext_resource type="Script" path="res://src/ui/MainMenu.gd" id="1_menu"]
+[ext_resource type="PackedScene" path="res://src/levels/CinematicVista.tscn" id="2_vista"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -10,6 +11,30 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
+
+[node name="CinematicVista" parent="." instance=ExtResource("2_vista")]
+
+[node name="TitleLabel" type="Label" parent="."]
+layout_mode = 1
+anchor_left = 0.18
+anchor_right = 0.82
+anchor_top = 0.085
+anchor_bottom = 0.17
+grow_horizontal = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "LUMEN WASTES"
+
+[node name="SubtitleLabel" type="Label" parent="."]
+layout_mode = 1
+anchor_left = 0.22
+anchor_right = 0.78
+anchor_top = 0.17
+anchor_bottom = 0.22
+grow_horizontal = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "BLACK PROTOCOL  /  ECHOES OF THE CRADLE"
 
 [node name="NewGameButton" type="Button" parent="."]
 layout_mode = 1
