@@ -122,10 +122,10 @@ jobs:
           fi
           echo "::notice::Import / parse check passed with no script errors"
 
-      - name: Launch configured game scene headlessly
+      - name: Launch splash and main-menu transition headlessly
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path . --quit-after 5 \
+          "$GODOT_BIN" --headless --path . --quit-after 300 \
             2>&1 | tee godot-startup.log
           if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload|ERROR:" godot-startup.log; then
             echo "::error::Game startup reported script or project errors"
