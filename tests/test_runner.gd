@@ -464,8 +464,10 @@ func _test_3d_visual_assets() -> void:
 	await process_frame
 	var operator_scene := load("res://src/visuals/TacticalOperator3D.tscn") as PackedScene
 	var actor_view_scene := load("res://src/visuals/TacticalActorView.tscn") as PackedScene
+	var stage_scene := load("res://src/visuals/CombatStage3D.tscn") as PackedScene
 	_assert(operator_scene != null, "Detailed 3D tactical operator scene loads")
-	_assert(actor_view_scene != null, "Transparent 3D actor viewport scene loads")
+	_assert(actor_view_scene != null, "3D actor adapter scene loads")
+	_assert(stage_scene != null, "Shared 3D combat viewport scene loads")
 	var level_scene := load("res://src/levels/Act1Level.tscn") as PackedScene
 	if level_scene == null: return
 	var level := level_scene.instantiate()
@@ -475,14 +477,29 @@ func _test_3d_visual_assets() -> void:
 	var enemy := level.get_node("World/Mutant") as CharacterBody2D
 	var player_view := player.get_node_or_null("Tactical3D")
 	var enemy_view := enemy.get_node_or_null("Tactical3D")
+	var stage := level.get_node_or_null("CombatStage3D")
 	_assert(player_view != null, "Playable character uses the in-game 3D operator asset")
 	_assert(enemy_view != null, "Hostile faction uses the in-game 3D operator asset")
-	if player_view != null:
+	_assert(stage != null, "Playable level uses one shared 3D rendering stage")
+	if stage != null:
+		_assert(int(stage.call("get_registered_actor_count")) == 2,
+			"Player and hostile faction register with the shared combat stage")
+		_assert(stage.find_children("*", "SubViewport", true, false).size() == 1,
+			"Combat uses one shared 3D viewport")
+	if player_view != null and stage != null:
 		_assert(ResourceLoader.exists("res://src/visuals/TacticalOperator3D.gd"),
 			"Detailed tactical operator model script is bundled")
 		var combat := player.get_node("CombatController")
 		_assert(combat.is_connected("weapon_fired", Callable(player_view, "_on_weapon_fired")),
 			"Combat events drive the tactical operator and firing effects")
+		if DisplayServer.get_name() == "headless":
+			_assert(stage.call("get_operator_for", player) == null,
+				"Headless tests skip unsupported 3D renderer instances")
+		else:
+			_assert(stage.call("get_operator_for", player) != null, "Player model is registered in the shared viewport")
+			_assert(stage.call("get_operator_for", enemy) != null, "Enemy model shares the same viewport")
+		_assert(player_view.get_node_or_null("PortraitFrame") == null,
+			"Combat actors do not allocate individual render viewports")
 		player_view.call("_on_weapon_fired", "m4_x_pulse")
 		_assert(bool(player_view.get_node("MuzzleTracer").visible), "Firing produces a visible muzzle tracer")
 	level.queue_free()

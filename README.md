@@ -17,7 +17,8 @@ covert-ops thriller, and mythic Metroidvania** for mobile, built with **Godot 4.
 - **Playable 3D combat** — the operator and hostile factions use locally built,
   animated 3D tactical models with armor, a detailed pulse carbine, moving limbs,
   muzzle flashes, and firing tracers. Models use lightweight transparent
-  viewports so the side-scrolling physics remain responsive on mobile.
+  rendering in one shared viewport so the side-scrolling physics remain
+  responsive on mobile.
 - **30 Choice-Specific Endings** — resolved by the offline Narrative State
   Manager across 5 strategic layers and 18 crossroads.
 - **Mandatory Developer Credits** — animated splash (`A GAME BY TARUN LOGANATHAN`),
@@ -46,7 +47,7 @@ src/
   player/      # Player, CombatController, KineticBash, PlasmaGrapple, ArmoredATV
   physics/     # DestructibleProp, HangingGirder, ElementalGrid, BossRocket
   ai/          # FactionAgent (4-faction infighting), BossBase (multi-phase)
-  visuals/     # Animated 3D operator/faction models and title vista
+  visuals/     # Shared mobile 3D combat stage, operators, and title vista
   ui/          # SplashScreen, MainMenu, MobileHUD, GunsmithUI, DecisionFlowchartUI, CreditsScreen
 tests/
   test_runner.gd                   # Headless CI suite (30 endings, Gunsmith, physics, offline)

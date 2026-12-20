@@ -1,20 +1,12 @@
 extends Node2D
 
-var _operator: Node3D
+var _actor: Node2D
 var _tracer: Line2D
 var _tracer_time := 0.0
-var _actor: Node2D
 
 
 func _ready() -> void:
 	_actor = get_parent() as Node2D
-	var player_controlled := _actor.has_method("get_aim_direction")
-	if DisplayServer.get_name() == "headless":
-		$PortraitFrame.visible = false
-		$PortraitFrame/Viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	else:
-		_operator = $PortraitFrame/Viewport/World/TacticalOperator
-		_operator.call("configure", _actor, player_controlled)
 	_tracer = Line2D.new()
 	_tracer.name = "MuzzleTracer"
 	_tracer.width = 3.2
@@ -23,11 +15,25 @@ func _ready() -> void:
 	_tracer.end_cap_mode = Line2D.LINE_CAP_ROUND
 	_tracer.visible = false
 	add_child(_tracer)
-
-	if player_controlled:
+	if _actor.has_method("get_aim_direction"):
 		var combat := _actor.get_node_or_null("CombatController")
 		if combat != null and combat.has_signal("weapon_fired"):
 			combat.weapon_fired.connect(_on_weapon_fired)
+	call_deferred("_register_with_stage")
+
+
+func _exit_tree() -> void:
+	var stage := get_tree().get_first_node_in_group("combat_stage_3d")
+	if stage != null and is_instance_valid(_actor):
+		stage.call("unregister_actor", _actor)
+
+
+func _register_with_stage() -> void:
+	if not is_instance_valid(_actor) or not is_inside_tree():
+		return
+	var stage := get_tree().get_first_node_in_group("combat_stage_3d")
+	if stage != null:
+		stage.call("register_actor", _actor, self)
 
 
 func _process(delta: float) -> void:
@@ -38,8 +44,9 @@ func _process(delta: float) -> void:
 
 
 func _on_weapon_fired(_weapon_id: String) -> void:
-	if is_instance_valid(_operator):
-		_operator.call("play_recoil")
+	var stage := get_tree().get_first_node_in_group("combat_stage_3d")
+	if stage != null:
+		stage.call("play_recoil", _actor)
 	var direction := Vector2.RIGHT
 	if _actor.has_method("get_aim_direction"):
 		direction = _actor.call("get_aim_direction").normalized()

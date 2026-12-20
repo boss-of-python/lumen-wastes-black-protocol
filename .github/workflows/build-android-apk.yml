@@ -43,6 +43,9 @@ jobs:
       - name: Test deterministic asset generation seeds
         run: python3 -m unittest discover -s tests -p "test_*.py"
 
+      - name: Validate GDScript and resource references
+        run: python3 tools/validate_gdscript.py
+
       - name: Set up OpenJDK 17
         uses: actions/setup-java@v4
         with:
@@ -238,9 +241,14 @@ jobs:
           for asset in \
             assets/src/player/Player.tscn.remap \
             assets/src/ai/FactionAgent.tscn.remap \
+            assets/src/visuals/CombatStage3D.tscn.remap \
+            assets/src/visuals/CombatStage3D.gd.remap \
             assets/src/visuals/TacticalActorView.tscn.remap \
+            assets/src/visuals/TacticalActorView.gd.remap \
             assets/src/visuals/TacticalOperator3D.tscn.remap \
-            assets/src/visuals/TacticalOperator3D.gd.remap; do
+            assets/src/visuals/TacticalOperator3D.gd.remap \
+            assets/src/visuals/TitleVista3D.tscn.remap \
+            assets/src/visuals/TitleVista3D.gd.remap; do
             grep -Fxq "$asset" apk-files.log || {
               echo "::error::Required playable 3D asset missing from APK: $asset"
               exit 1

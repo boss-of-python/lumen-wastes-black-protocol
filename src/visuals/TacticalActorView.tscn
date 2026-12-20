@@ -1,51 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://src/visuals/TacticalActorView.gd" id="1_view"]
-[ext_resource type="PackedScene" path="res://src/visuals/TacticalOperator3D.tscn" id="2_operator"]
-
-[sub_resource type="Environment" id="ActorEnvironment"]
-background_mode = 1
-background_color = Color(0, 0, 0, 0)
-ambient_light_source = 1
-ambient_light_color = Color(0.54, 0.66, 0.75, 1)
-ambient_light_energy = 0.9
 
 [node name="TacticalActorView" type="Node2D"]
 z_index = 2
 script = ExtResource("1_view")
-
-[node name="PortraitFrame" type="SubViewportContainer" parent="."]
-position = Vector2(-64, -68)
-size = Vector2(128, 128)
-mouse_filter = 2
-stretch = true
-
-[node name="Viewport" type="SubViewport" parent="PortraitFrame"]
-size = Vector2i(128, 128)
-transparent_bg = true
-handle_input_locally = false
-render_target_update_mode = 3
-
-[node name="World" type="Node3D" parent="PortraitFrame/Viewport"]
-
-[node name="Environment" type="WorldEnvironment" parent="PortraitFrame/Viewport/World"]
-environment = SubResource("ActorEnvironment")
-
-[node name="Camera3D" type="Camera3D" parent="PortraitFrame/Viewport/World"]
-projection = 1
-size = 120.0
-position = Vector3(0, 23, 100)
-current = true
-
-[node name="KeyLight" type="DirectionalLight3D" parent="PortraitFrame/Viewport/World"]
-rotation_degrees = Vector3(-12, -22, 0)
-light_color = Color(0.84, 0.9, 1, 1)
-light_energy = 1.6
-
-[node name="RimLight" type="OmniLight3D" parent="PortraitFrame/Viewport/World"]
-position = Vector3(-22, 28, -18)
-light_color = Color(0.08, 0.72, 0.96, 1)
-light_energy = 1.2
-omni_range = 76.0
-
-[node name="TacticalOperator" parent="PortraitFrame/Viewport/World" instance=ExtResource("2_operator")]

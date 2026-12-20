@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3 uid="uid://act1level_lumen_001"]
+[gd_scene load_steps=8 format=3 uid="uid://act1level_lumen_001"]
 
 [ext_resource type="PackedScene" path="res://src/player/Player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://src/ui/MobileHUD.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://src/ai/FactionAgent.tscn" id="3_enemy"]
+[ext_resource type="PackedScene" path="res://src/visuals/CombatStage3D.tscn" id="4_combat_3d"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(8000, 64)
@@ -52,6 +53,8 @@ position = Vector2(200, -120)
 
 [node name="Mutant" parent="World" instance=ExtResource("3_enemy")]
 position = Vector2(500, -52)
+
+[node name="CombatStage3D" parent="." instance=ExtResource("4_combat_3d")]
 
 [node name="MobileHUD" parent="." instance=ExtResource("2_hud")]
 anchors_preset = 15

@@ -58,6 +58,7 @@ func _process(delta: float) -> void:
 
 func play_recoil() -> void:
 	recoil = 1.0
+	_weapon.rotation.z -= 0.12
 	if _flash != null:
 		_flash.visible = true
 		var tween := create_tween()
