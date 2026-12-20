@@ -29,6 +29,7 @@ func _run_all() -> void:
 	_test_biomes_data()
 	_test_physics_constants()
 	_test_asset_manifest()
+	await _test_3d_visual_assets()
 	await _test_gameplay_level()
 	await _test_mobile_controls()
 	await _test_combat_damage()
@@ -430,6 +431,26 @@ func _test_time_manager() -> void:
 func _test_asset_manifest() -> void:
 	var data := _load_json(MANIFEST_PATH)
 	_assert(data.get("assets", []).size() > 0, "Asset manifest nonempty")
+
+func _test_3d_visual_assets() -> void:
+	_section("Offline 3D title assets")
+	var packed := load("res://src/visuals/TitleVista3D.tscn") as PackedScene
+	_assert(packed != null, "3D title vista scene loads")
+	if packed == null: return
+	var vista := packed.instantiate() as SubViewportContainer
+	root.add_child(vista)
+	await process_frame
+	var viewport := vista.get_node_or_null("Viewport") as SubViewport
+	_assert(viewport != null, "3D vista uses a local SubViewport")
+	if viewport != null:
+		var monolith := viewport.get_node_or_null("World/CentralMonolith") as MeshInstance3D
+		var luma := viewport.get_node_or_null("World/Luma") as MeshInstance3D
+		_assert(monolith != null and monolith.mesh != null, "3D monolith mesh is present")
+		_assert(luma != null and luma.mesh != null, "3D emissive companion mesh is present")
+	_assert(ResourceLoader.exists("res://assets/pbr/biome_overgrown_canopy/biome_overgrown_canopy_albedo.png"),
+		"3D vista texture is bundled locally")
+	vista.queue_free()
+	await process_frame
 
 func _load_json(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
