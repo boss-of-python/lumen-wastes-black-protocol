@@ -445,8 +445,17 @@ func _test_3d_visual_assets() -> void:
 	if viewport != null:
 		var monolith := viewport.get_node_or_null("World/CentralMonolith") as MeshInstance3D
 		var luma := viewport.get_node_or_null("World/Luma") as MeshInstance3D
+		var halo := viewport.get_node_or_null("World/Luma/Halo") as MeshInstance3D
 		_assert(monolith != null and monolith.mesh != null, "3D monolith mesh is present")
 		_assert(luma != null and luma.mesh != null, "3D emissive companion mesh is present")
+		_assert(halo != null and halo.mesh != null, "Companion has a detailed animated halo")
+		var initial_luma_position := luma.position
+		var initial_shard_position := (viewport.get_node("World/OrbitShard0") as MeshInstance3D).position
+		vista.call("_process", 0.35)
+		_assert(luma.position != initial_luma_position, "Companion animation changes position")
+		_assert((viewport.get_node("World/OrbitShard0") as MeshInstance3D).position != initial_shard_position,
+			"Orbiting shards animate independently")
+		_assert(float(vista.get("animation_time")) > 0.0, "3D vista advances its animation timeline")
 	_assert(ResourceLoader.exists("res://assets/pbr/biome_overgrown_canopy/biome_overgrown_canopy_albedo.png"),
 		"3D vista texture is bundled locally")
 	vista.queue_free()
