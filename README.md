@@ -14,6 +14,11 @@ covert-ops thriller, and mythic Metroidvania** for mobile, built with **Godot 4.
   no telemetry.
 - **Godot 4.3+** — 100% GDScript (`.gd`), text scenes (`.tscn`), resources
   (`.tres`), and GLSL shaders (`.gdshader`). No Godot 3 syntax.
+- **Playable 3D combat** — the operator and hostile factions use locally built,
+  animated 3D tactical models with armor, a detailed pulse carbine, moving limbs,
+  muzzle flashes, and firing tracers. Models use lightweight transparent
+  rendering in one shared viewport so the side-scrolling physics remain
+  responsive on mobile.
 - **30 Choice-Specific Endings** — resolved by the offline Narrative State
   Manager across 5 strategic layers and 18 crossroads.
 - **Mandatory Developer Credits** — animated splash (`A GAME BY TARUN LOGANATHAN`),
@@ -42,6 +47,7 @@ src/
   player/      # Player, CombatController, KineticBash, PlasmaGrapple, ArmoredATV
   physics/     # DestructibleProp, HangingGirder, ElementalGrid, BossRocket
   ai/          # FactionAgent (4-faction infighting), BossBase (multi-phase)
+  visuals/     # Shared mobile 3D combat stage, operators, and title vista
   ui/          # SplashScreen, MainMenu, MobileHUD, GunsmithUI, DecisionFlowchartUI, CreditsScreen
 tests/
   test_runner.gd                   # Headless CI suite (30 endings, Gunsmith, physics, offline)
@@ -58,8 +64,10 @@ or `master`, all pull requests, version tags, or manual dispatch:
    endings, Gunsmith math, physics, and zero-network-permission compliance.
 4. Exports `build/LumenWastes-BlackProtocol-Offline.apk` via
    `godot --headless --export-debug "Android (100% Offline APK)"`.
-5. Uploads the APK as a downloadable GitHub Actions artifact (and to the release
-   on tag pushes) so it can be installed directly onto an Android phone.
+5. Verifies the APK contains the playable 3D actor scenes, model script, and
+   imported PBR textures, then uploads it as a downloadable GitHub Actions
+   artifact (and to the release on tag pushes) so it can be installed directly
+   onto an Android phone.
 
 ## Local Development
 

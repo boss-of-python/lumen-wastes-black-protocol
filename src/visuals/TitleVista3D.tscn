@@ -1,0 +1,154 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/pbr/biome_overgrown_canopy/biome_overgrown_canopy_albedo.png" id="1_albedo"]
+[ext_resource type="Texture2D" path="res://assets/pbr/biome_overgrown_canopy/biome_overgrown_canopy_normal.png" id="2_normal"]
+[ext_resource type="Texture2D" path="res://assets/pbr/luma_companion/luma_companion_emission.png" id="3_emission"]
+[ext_resource type="Script" path="res://src/visuals/TitleVista3D.gd" id="4_animation"]
+
+[sub_resource type="Environment" id="Environment_vista"]
+background_mode = 1
+background_color = Color(0.012, 0.025, 0.04, 1)
+ambient_light_source = 1
+ambient_light_color = Color(0.22, 0.34, 0.4, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Material_stone"]
+albedo_texture = ExtResource("1_albedo")
+roughness = 0.82
+normal_enabled = true
+normal_texture = ExtResource("2_normal")
+normal_scale = 0.32
+
+[sub_resource type="StandardMaterial3D" id="Material_luma"]
+albedo_color = Color(0.18, 0.72, 0.64, 1)
+emission_enabled = true
+emission = Color(0.13, 0.8, 0.68, 1)
+emission_energy_multiplier = 1.8
+emission_texture = ExtResource("3_emission")
+
+[sub_resource type="StandardMaterial3D" id="Material_gold"]
+albedo_color = Color(0.82, 0.57, 0.2, 1)
+metallic = 0.78
+roughness = 0.28
+emission_enabled = true
+emission = Color(0.9, 0.43, 0.08, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="BoxMesh" id="Mesh_monolith"]
+size = Vector3(2.4, 9.0, 1.4)
+
+[sub_resource type="BoxMesh" id="Mesh_rune"]
+size = Vector3(0.08, 3.2, 0.08)
+
+[sub_resource type="BoxMesh" id="Mesh_shard"]
+size = Vector3(0.28, 0.42, 0.22)
+
+[sub_resource type="BoxMesh" id="Mesh_ruin"]
+size = Vector3(1.3, 5.5, 1.2)
+
+[sub_resource type="BoxMesh" id="Mesh_ground"]
+size = Vector3(30.0, 1.2, 8.0)
+
+[sub_resource type="SphereMesh" id="Mesh_luma"]
+radius = 0.48
+height = 0.96
+
+[sub_resource type="TorusMesh" id="Mesh_halo"]
+inner_radius = 0.035
+outer_radius = 0.82
+ring_segments = 8
+radial_segments = 40
+
+[node name="TitleVista3D" type="SubViewportContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+script = ExtResource("4_animation")
+
+[node name="Viewport" type="SubViewport" parent="."]
+size = Vector2i(960, 540)
+render_target_update_mode = 4
+handle_input_locally = false
+
+[node name="World" type="Node3D" parent="Viewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Viewport/World"]
+environment = SubResource("Environment_vista")
+
+[node name="Camera3D" type="Camera3D" parent="Viewport/World"]
+transform = Transform3D(1, 0, 0, 0, 0.990268, 0.139173, 0, -0.139173, 0.990268, 0, 3.2, 15)
+projection = 1
+size = 18.0
+current = true
+
+[node name="KeyLight" type="DirectionalLight3D" parent="Viewport/World"]
+rotation_degrees = Vector3(-35, -28, 0)
+light_color = Color(0.45, 0.72, 0.8, 1)
+light_energy = 1.3
+
+[node name="RimLight" type="OmniLight3D" parent="Viewport/World"]
+position = Vector3(0, 3.5, -2)
+light_color = Color(0.12, 0.86, 0.73, 1)
+light_energy = 2.0
+omni_range = 12.0
+
+[node name="CentralMonolith" type="MeshInstance3D" parent="Viewport/World"]
+position = Vector3(0, 1.5, -5)
+mesh = SubResource("Mesh_monolith")
+surface_material_override/0 = SubResource("Material_stone")
+
+[node name="RuneLeft" type="MeshInstance3D" parent="Viewport/World/CentralMonolith"]
+position = Vector3(-0.88, 0.0, 0.73)
+mesh = SubResource("Mesh_rune")
+surface_material_override/0 = SubResource("Material_gold")
+
+[node name="RuneRight" type="MeshInstance3D" parent="Viewport/World/CentralMonolith"]
+position = Vector3(0.88, 0.0, 0.73)
+mesh = SubResource("Mesh_rune")
+surface_material_override/0 = SubResource("Material_gold")
+
+[node name="LeftRuin" type="MeshInstance3D" parent="Viewport/World"]
+position = Vector3(-8.2, 0.0, -3.2)
+rotation_degrees = Vector3(0, 0, -7)
+mesh = SubResource("Mesh_ruin")
+surface_material_override/0 = SubResource("Material_stone")
+
+[node name="RightRuin" type="MeshInstance3D" parent="Viewport/World"]
+position = Vector3(8.0, -0.2, -4.0)
+rotation_degrees = Vector3(0, 0, 9)
+mesh = SubResource("Mesh_ruin")
+surface_material_override/0 = SubResource("Material_stone")
+
+[node name="Ground" type="MeshInstance3D" parent="Viewport/World"]
+position = Vector3(0, -5.2, -2)
+mesh = SubResource("Mesh_ground")
+surface_material_override/0 = SubResource("Material_stone")
+
+[node name="Luma" type="MeshInstance3D" parent="Viewport/World"]
+position = Vector3(3.2, 1.1, 1.8)
+mesh = SubResource("Mesh_luma")
+surface_material_override/0 = SubResource("Material_luma")
+
+[node name="Halo" type="MeshInstance3D" parent="Viewport/World/Luma"]
+rotation_degrees = Vector3(68, 0, 0)
+mesh = SubResource("Mesh_halo")
+surface_material_override/0 = SubResource("Material_gold")
+
+[node name="OrbitShard0" type="MeshInstance3D" parent="Viewport/World"]
+position = Vector3(2.1, 1.8, 1.6)
+mesh = SubResource("Mesh_shard")
+surface_material_override/0 = SubResource("Material_gold")
+
+[node name="OrbitShard1" type="MeshInstance3D" parent="Viewport/World"]
+position = Vector3(4.2, 0.8, 2.0)
+mesh = SubResource("Mesh_shard")
+surface_material_override/0 = SubResource("Material_gold")
+
+[node name="OrbitShard2" type="MeshInstance3D" parent="Viewport/World"]
+position = Vector3(3.0, 0.2, 1.4)
+mesh = SubResource("Mesh_shard")
+surface_material_override/0 = SubResource("Material_gold")

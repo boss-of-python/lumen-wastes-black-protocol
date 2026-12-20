@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3 uid="uid://faction_lumen_001"]
+[gd_scene load_steps=4 format=3 uid="uid://faction_lumen_001"]
 
 [ext_resource type="Script" path="res://src/ai/FactionAgent.gd" id="1_faction"]
+[ext_resource type="PackedScene" path="res://src/visuals/TacticalActorView.tscn" id="2_3d_view"]
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_faction"]
 radius = 16.0
 height = 48.0
@@ -19,6 +20,7 @@ centered = true
 offset = Vector2(0, 0)
 
 [node name="Body" type="Polygon2D" parent="."]
+visible = false
 polygon = PackedVector2Array(-14, -24, 14, -24, 18, 12, 9, 24, -9, 24, -18, 12)
 color = Color(0.86, 0.28, 0.34, 1)
 
@@ -31,3 +33,5 @@ collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
 shape = SubResource("CapsuleShape2D_faction")
+
+[node name="Tactical3D" parent="." instance=ExtResource("2_3d_view")]

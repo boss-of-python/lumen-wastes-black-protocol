@@ -32,6 +32,11 @@ import sys
 from pathlib import Path
 
 try:
+    from .asset_seed import stable_seed
+except ImportError:
+    from asset_seed import stable_seed
+
+try:
     import numpy as np
     from PIL import Image
 except ImportError as exc:  # pragma: no cover
@@ -219,7 +224,7 @@ def generate_asset(asset: dict, out_root: Path, seed: int, force: bool) -> dict:
         manifest_entry["status"] = "cached"
         return manifest_entry
 
-    seed = int(asset.get("seed", seed + hash(name) % 100000)) & 0xFFFFFFFF
+    seed = int(asset.get("seed", stable_seed(name, seed, 100000))) & 0xFFFFFFFF
     albedo = _albedo_for(theme, seed, size)
     normal_h = _fbm((size, size), seed + 11, octaves=5)
     normal = _normal_from_height(normal_h, strength=2.2)
@@ -252,7 +257,7 @@ def generate_portraits(entries: list[dict], out_root: Path, seed: int, force: bo
             entry["status"] = "cached"
             results.append(entry)
             continue
-        arr = _portrait_for(name, seed + hash(name) % 99991, int(portrait.get("size", 256)))
+        arr = _portrait_for(name, stable_seed(name, seed, 99991), int(portrait.get("size", 256)))
         _save_png((arr * 255).astype(np.uint8), path)
         entry["status"] = "generated"
         results.append(entry)

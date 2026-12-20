@@ -1,0 +1,63 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/visuals/CombatStage3D.gd" id="1_stage"]
+
+[sub_resource type="Environment" id="CombatEnvironment"]
+background_mode = 1
+background_color = Color(0, 0, 0, 0)
+ambient_light_source = 1
+ambient_light_color = Color(0.47, 0.62, 0.72, 1)
+ambient_light_energy = 0.85
+
+[node name="CombatStage3D" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_stage")
+
+[node name="ViewportContainer" type="SubViewportContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="Viewport" type="SubViewport" parent="ViewportContainer"]
+size = Vector2i(960, 540)
+size_2d_override = Vector2i(960, 540)
+size_2d_override_stretch = true
+transparent_bg = true
+handle_input_locally = false
+render_target_update_mode = 0
+
+[node name="World" type="Node3D" parent="ViewportContainer/Viewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="ViewportContainer/Viewport/World"]
+environment = SubResource("CombatEnvironment")
+
+[node name="Camera3D" type="Camera3D" parent="ViewportContainer/Viewport/World"]
+projection = 1
+size = 540.0
+position = Vector3(0, 0, 1000)
+current = true
+
+[node name="KeyLight" type="DirectionalLight3D" parent="ViewportContainer/Viewport/World"]
+rotation_degrees = Vector3(-12, -24, 0)
+light_color = Color(0.72, 0.83, 1, 1)
+light_energy = 1.25
+
+[node name="RimLight" type="DirectionalLight3D" parent="ViewportContainer/Viewport/World"]
+rotation_degrees = Vector3(8, 156, 0)
+light_color = Color(0.12, 0.75, 0.92, 1)
+light_energy = 0.75
+
+[node name="MuzzleLight" type="OmniLight3D" parent="ViewportContainer/Viewport/World"]
+light_color = Color(1, 0.55, 0.16, 1)
+light_energy = 0.0
+omni_range = 90.0

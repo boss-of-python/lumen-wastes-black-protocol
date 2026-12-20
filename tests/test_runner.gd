@@ -29,6 +29,7 @@ func _run_all() -> void:
 	_test_biomes_data()
 	_test_physics_constants()
 	_test_asset_manifest()
+	await _test_3d_visual_assets()
 	await _test_gameplay_level()
 	await _test_mobile_controls()
 	await _test_combat_damage()
@@ -293,6 +294,8 @@ func _test_combat_damage() -> void:
 	var initial_hp: float = enemy.get("hp")
 	var shot: Dictionary = combat.fire_weapon()
 	_assert(not shot.is_empty(), "Weapon fires with loaded ammo")
+	var tracer := player.get_node("Tactical3D/MuzzleTracer") as Line2D
+	_assert(tracer.visible, "Weapon fire triggers the in-game muzzle tracer")
 	_assert(float(enemy.get("hp")) < initial_hp, "Weapon ray damages an enemy")
 	enemy.global_position = player.global_position + Vector2(60.0, 0.0)
 	await physics_frame
@@ -430,6 +433,77 @@ func _test_time_manager() -> void:
 func _test_asset_manifest() -> void:
 	var data := _load_json(MANIFEST_PATH)
 	_assert(data.get("assets", []).size() > 0, "Asset manifest nonempty")
+
+func _test_3d_visual_assets() -> void:
+	_section("Offline 3D combat assets")
+	var packed := load("res://src/visuals/TitleVista3D.tscn") as PackedScene
+	_assert(packed != null, "3D title vista scene loads")
+	if packed == null: return
+	var vista := packed.instantiate() as SubViewportContainer
+	root.add_child(vista)
+	await process_frame
+	var viewport := vista.get_node_or_null("Viewport") as SubViewport
+	_assert(viewport != null, "3D vista uses a local SubViewport")
+	if viewport != null:
+		var monolith := viewport.get_node_or_null("World/CentralMonolith") as MeshInstance3D
+		var luma := viewport.get_node_or_null("World/Luma") as MeshInstance3D
+		var halo := viewport.get_node_or_null("World/Luma/Halo") as MeshInstance3D
+		_assert(monolith != null and monolith.mesh != null, "3D monolith mesh is present")
+		_assert(luma != null and luma.mesh != null, "3D emissive companion mesh is present")
+		_assert(halo != null and halo.mesh != null, "Companion has a detailed animated halo")
+		var initial_luma_position := luma.position
+		var initial_shard_position := (viewport.get_node("World/OrbitShard0") as MeshInstance3D).position
+		vista.call("_process", 0.35)
+		_assert(luma.position != initial_luma_position, "Companion animation changes position")
+		_assert((viewport.get_node("World/OrbitShard0") as MeshInstance3D).position != initial_shard_position,
+			"Orbiting shards animate independently")
+		_assert(float(vista.get("animation_time")) > 0.0, "3D vista advances its animation timeline")
+	_assert(ResourceLoader.exists("res://assets/pbr/biome_overgrown_canopy/biome_overgrown_canopy_albedo.png"),
+		"3D vista texture is bundled locally")
+	vista.queue_free()
+	await process_frame
+	var operator_scene := load("res://src/visuals/TacticalOperator3D.tscn") as PackedScene
+	var actor_view_scene := load("res://src/visuals/TacticalActorView.tscn") as PackedScene
+	var stage_scene := load("res://src/visuals/CombatStage3D.tscn") as PackedScene
+	_assert(operator_scene != null, "Detailed 3D tactical operator scene loads")
+	_assert(actor_view_scene != null, "3D actor adapter scene loads")
+	_assert(stage_scene != null, "Shared 3D combat viewport scene loads")
+	var level_scene := load("res://src/levels/Act1Level.tscn") as PackedScene
+	if level_scene == null: return
+	var level := level_scene.instantiate()
+	root.add_child(level)
+	await process_frame
+	var player := level.get_node("Player") as CharacterBody2D
+	var enemy := level.get_node("World/Mutant") as CharacterBody2D
+	var player_view := player.get_node_or_null("Tactical3D")
+	var enemy_view := enemy.get_node_or_null("Tactical3D")
+	var stage := level.get_node_or_null("CombatStage3D")
+	_assert(player_view != null, "Playable character uses the in-game 3D operator asset")
+	_assert(enemy_view != null, "Hostile faction uses the in-game 3D operator asset")
+	_assert(stage != null, "Playable level uses one shared 3D rendering stage")
+	if stage != null:
+		_assert(int(stage.call("get_registered_actor_count")) == 2,
+			"Player and hostile faction register with the shared combat stage")
+		_assert(stage.find_children("*", "SubViewport", true, false).size() == 1,
+			"Combat uses one shared 3D viewport")
+	if player_view != null and stage != null:
+		_assert(ResourceLoader.exists("res://src/visuals/TacticalOperator3D.gd"),
+			"Detailed tactical operator model script is bundled")
+		var combat := player.get_node("CombatController")
+		_assert(combat.is_connected("weapon_fired", Callable(player_view, "_on_weapon_fired")),
+			"Combat events drive the tactical operator and firing effects")
+		if DisplayServer.get_name() == "headless":
+			_assert(stage.call("get_operator_for", player) == null,
+				"Headless tests skip unsupported 3D renderer instances")
+		else:
+			_assert(stage.call("get_operator_for", player) != null, "Player model is registered in the shared viewport")
+			_assert(stage.call("get_operator_for", enemy) != null, "Enemy model shares the same viewport")
+		_assert(player_view.get_node_or_null("PortraitFrame") == null,
+			"Combat actors do not allocate individual render viewports")
+		player_view.call("_on_weapon_fired", "m4_x_pulse")
+		_assert(bool(player_view.get_node("MuzzleTracer").visible), "Firing produces a visible muzzle tracer")
+	level.queue_free()
+	await process_frame
 
 func _load_json(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
