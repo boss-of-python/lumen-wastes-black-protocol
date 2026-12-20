@@ -294,6 +294,8 @@ func _test_combat_damage() -> void:
 	var initial_hp: float = enemy.get("hp")
 	var shot: Dictionary = combat.fire_weapon()
 	_assert(not shot.is_empty(), "Weapon fires with loaded ammo")
+	var tracer := player.get_node("Tactical3D/MuzzleTracer") as Line2D
+	_assert(tracer.visible, "Weapon fire triggers the in-game muzzle tracer")
 	_assert(float(enemy.get("hp")) < initial_hp, "Weapon ray damages an enemy")
 	enemy.global_position = player.global_position + Vector2(60.0, 0.0)
 	await physics_frame
@@ -433,7 +435,7 @@ func _test_asset_manifest() -> void:
 	_assert(data.get("assets", []).size() > 0, "Asset manifest nonempty")
 
 func _test_3d_visual_assets() -> void:
-	_section("Offline 3D title assets")
+	_section("Offline 3D combat assets")
 	var packed := load("res://src/visuals/TitleVista3D.tscn") as PackedScene
 	_assert(packed != null, "3D title vista scene loads")
 	if packed == null: return
@@ -459,6 +461,31 @@ func _test_3d_visual_assets() -> void:
 	_assert(ResourceLoader.exists("res://assets/pbr/biome_overgrown_canopy/biome_overgrown_canopy_albedo.png"),
 		"3D vista texture is bundled locally")
 	vista.queue_free()
+	await process_frame
+	var operator_scene := load("res://src/visuals/TacticalOperator3D.tscn") as PackedScene
+	var actor_view_scene := load("res://src/visuals/TacticalActorView.tscn") as PackedScene
+	_assert(operator_scene != null, "Detailed 3D tactical operator scene loads")
+	_assert(actor_view_scene != null, "Transparent 3D actor viewport scene loads")
+	var level_scene := load("res://src/levels/Act1Level.tscn") as PackedScene
+	if level_scene == null: return
+	var level := level_scene.instantiate()
+	root.add_child(level)
+	await process_frame
+	var player := level.get_node("Player") as CharacterBody2D
+	var enemy := level.get_node("World/Mutant") as CharacterBody2D
+	var player_view := player.get_node_or_null("Tactical3D")
+	var enemy_view := enemy.get_node_or_null("Tactical3D")
+	_assert(player_view != null, "Playable character uses the in-game 3D operator asset")
+	_assert(enemy_view != null, "Hostile faction uses the in-game 3D operator asset")
+	if player_view != null:
+		_assert(ResourceLoader.exists("res://src/visuals/TacticalOperator3D.gd"),
+			"Detailed tactical operator model script is bundled")
+		var combat := player.get_node("CombatController")
+		_assert(combat.is_connected("weapon_fired", Callable(player_view, "_on_weapon_fired")),
+			"Combat events drive the tactical operator and firing effects")
+		player_view.call("_on_weapon_fired", "m4_x_pulse")
+		_assert(bool(player_view.get_node("MuzzleTracer").visible), "Firing produces a visible muzzle tracer")
+	level.queue_free()
 	await process_frame
 
 func _load_json(path: String) -> Dictionary:

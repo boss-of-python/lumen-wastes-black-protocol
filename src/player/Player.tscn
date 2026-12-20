@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://player_lumen_001"]
+[gd_scene load_steps=6 format=3 uid="uid://player_lumen_001"]
 
 [ext_resource type="Script" path="res://src/player/Player.gd" id="1_player"]
 [ext_resource type="Script" path="res://src/player/CombatController.gd" id="2_combat"]
 [ext_resource type="Script" path="res://src/player/KineticBash.gd" id="3_bash"]
 [ext_resource type="Script" path="res://src/player/PlasmaGrapple.gd" id="4_grapple"]
+[ext_resource type="PackedScene" path="res://src/visuals/TacticalActorView.tscn" id="5_3d_view"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_player"]
 radius = 14.0
@@ -17,6 +18,7 @@ script = ExtResource("1_player")
 [node name="Sprite" type="Sprite2D" parent="."]
 
 [node name="Body" type="Polygon2D" parent="."]
+visible = false
 polygon = PackedVector2Array(-12, -20, 12, -20, 16, 8, 8, 20, -8, 20, -16, 8)
 color = Color(0.28, 0.82, 0.9, 1)
 
@@ -51,3 +53,5 @@ script = ExtResource("3_bash")
 script = ExtResource("4_grapple")
 collision_mask = 32
 enabled = true
+
+[node name="Tactical3D" parent="." instance=ExtResource("5_3d_view")]

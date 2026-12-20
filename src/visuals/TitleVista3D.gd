@@ -17,6 +17,8 @@ var _shard_origins: Array[Vector3] = []
 
 
 func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		$Viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_camera_origin = _camera.position
 	_luma_origin = _luma.position
 	_monolith_rotation = _monolith.rotation

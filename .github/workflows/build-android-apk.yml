@@ -115,9 +115,9 @@ jobs:
             echo "::error::Godot import failed"
             exit 1
           fi
-          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload|Cannot export project" godot-import.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload|Cannot export project|ERROR:" godot-import.log; then
             echo "::error::Godot reported script or project errors"
-            grep -E "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload|Cannot export project" godot-import.log
+            grep -E "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload|Cannot export project|ERROR:" godot-import.log
             exit 1
           fi
           echo "::notice::Import / parse check passed with no script errors"
@@ -127,7 +127,7 @@ jobs:
           set -euo pipefail
           "$GODOT_BIN" --headless --path . --quit-after 5 \
             2>&1 | tee godot-startup.log
-          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload" godot-startup.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload|ERROR:" godot-startup.log; then
             echo "::error::Game startup reported script or project errors"
             exit 1
           fi
@@ -141,7 +141,7 @@ jobs:
             echo "::error::Godot test runner failed"
             exit 1
           fi
-          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|FAIL:|Failed to" godot-test.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|ERROR:|FAIL:|Failed to" godot-test.log; then
             echo "::error::Test runner reported an engine or test failure"
             grep -E "SCRIPT ERROR|Parse Error|Compile Error|FAIL:|Failed to" godot-test.log
             exit 1
@@ -209,9 +209,9 @@ jobs:
             cat godot-export.log
             exit 1
           fi
-          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Cannot export project|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload" godot-export.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error|Cannot export project|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload|ERROR:" godot-export.log; then
             echo "::error::Godot export reported script or project errors"
-            grep -E "SCRIPT ERROR|Parse Error|Compile Error|Cannot export project|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload" godot-export.log
+            grep -E "SCRIPT ERROR|Parse Error|Compile Error|Cannot export project|Failed to load script|Failed to instantiate an autoload|Failed to create an autoload|ERROR:" godot-export.log
             exit 1
           fi
           echo "::notice::Android export completed with no errors"
@@ -230,6 +230,28 @@ jobs:
             apk-badging.log
           grep -q '^launchable-activity:' apk-badging.log
           echo "::notice::APK exists, is non-empty, and zip integrity verified"
+
+      - name: Verify playable 3D assets are bundled in the APK
+        run: |
+          set -euo pipefail
+          unzip -Z1 "build/$APK_NAME" > apk-files.log
+          for asset in \
+            assets/src/player/Player.tscn.remap \
+            assets/src/ai/FactionAgent.tscn.remap \
+            assets/src/visuals/TacticalActorView.tscn.remap \
+            assets/src/visuals/TacticalOperator3D.tscn.remap \
+            assets/src/visuals/TacticalOperator3D.gd.remap; do
+            grep -Fxq "$asset" apk-files.log || {
+              echo "::error::Required playable 3D asset missing from APK: $asset"
+              exit 1
+            }
+          done
+          grep -Eq '^assets/\.godot/imported/biome_overgrown_canopy_albedo\.png-[^/]+\.ctex$' \
+            apk-files.log || {
+              echo "::error::Bundled 3D PBR texture missing from APK"
+              exit 1
+            }
+          echo "::notice::Player/enemy 3D scenes, model script, and PBR textures are embedded in the APK"
 
       - name: Scan APK for offline permission compliance
         run: |
